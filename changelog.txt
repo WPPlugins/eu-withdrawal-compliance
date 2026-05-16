@@ -1,5 +1,9 @@
 == Changelog ==
 
+= 1.4.1 =
+* Fix: removed `Requires Plugins: woocommerce` from the plugin header. The plugin has always been designed to run as a standalone tool (its own top-level **Withdrawals** menu and **Settings** submenu activate automatically when WooCommerce is not present), but the header was blocking activation on sites without WooCommerce. Stores that don't use WooCommerce can now use the public form, shortcode, request log, email notifications, SHA-256 receipt hash and native GDPR integration as a standalone solution. WooCommerce-specific features (order validation, My Account endpoint, transactional email injection, order notes, Article 16 exclusions) still light up automatically when WooCommerce is active.
+* Tweak: reworded the plugin description and FAQ to make the standalone mode explicit.
+
 = 1.4.0 =
 * New: native integration with the WordPress GDPR tools. The plugin contributes a suggested Privacy Policy snippet (visible in **Settings → Privacy → Policy Guide**) and registers a personal data exporter and eraser, so admins can answer access and erasure requests for withdrawal data from **Tools → Export Personal Data** and **Tools → Erase Personal Data** without leaving WordPress. The exporter and eraser match by customer email and cover every meta field stored alongside the request (name, order reference, IP, user-agent, scope, submission timestamp, receipt hash and free-text details).
 * New: declares `Requires Plugins: woocommerce` in the plugin header so WordPress can prompt users to install or activate WooCommerce before activating the plugin.

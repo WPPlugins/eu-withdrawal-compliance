@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ This plugin gives you the most complete implementation in the WordPress.org dire
 * **Article 16 exclusions with category inheritance**: mark products or whole WooCommerce categories as excluded from the right of withdrawal — subcategories inherit automatically — included at no extra cost (some competing plugins gate this feature behind their own paid Pro tier).
 * **Native GDPR integration**: contributes a suggested Privacy Policy snippet and registers a personal-data exporter and eraser so admins can answer access and erasure requests directly from **Tools → Export / Erase Personal Data**, no second plugin required.
 
-Plus a clean, ready-to-deploy WooCommerce-first implementation:
+The plugin works as a standalone tool — form, shortcode, request log, email notifications, SHA-256 receipt hash and GDPR integration all run without WooCommerce, under their own top-level **Withdrawals** menu. When WooCommerce is active it layers extra store-specific features on top:
 
 * A public withdrawal page automatically created on activation, pre-filled with a neutral, multilingual sample template (with a clear "review with a legal advisor" disclaimer) and the form embedded via shortcode.
 * A `[ayudawp_withdrawal_form]` shortcode you can use anywhere in your site.
@@ -35,7 +35,7 @@ Plus a clean, ready-to-deploy WooCommerce-first implementation:
 * Full request log as a private custom post type, with status tracking (pending, accepted, rejected, completed), customer details, IP address, user agent and submission timestamp for legal traceability.
 * Bulk actions in the withdrawals listing to mark several requests as accepted, rejected or completed at once.
 * "Withdrawal" column in the WooCommerce orders screen (legacy and HPOS) showing the status of any linked request, toggleable from "Screen Options".
-* Native integration in the WooCommerce admin menu: settings live at **WooCommerce → EU Withdrawal**, request log at **WooCommerce → Withdrawals**.
+* Adaptive admin menu: when WooCommerce is active, settings live at **WooCommerce → EU Withdrawal** and the request log at **WooCommerce → Withdrawals**. Without WooCommerce, the plugin gets its own top-level **Withdrawals** menu with a **Settings** submenu.
 * Honeypot anti-spam protection.
 * Conditional asset loading: CSS only loads on the withdrawal page and inside the plugin admin screens.
 * Native integration with the WordPress GDPR tools: suggested Privacy Policy snippet, personal data exporter and eraser available from **Tools → Export Personal Data** and **Tools → Erase Personal Data**, all keyed on the customer email.
@@ -88,7 +88,7 @@ You should add a section to your site's privacy policy describing this storage. 
 1. Upload the plugin folder to `/wp-content/plugins/`.
 2. Activate the plugin from the **Plugins** screen.
 3. The plugin creates a "Right of withdrawal" page automatically with a sample legal template. Review and edit it from **Pages**.
-4. Go to **WooCommerce → EU Withdrawal** to configure the notification email address and the page that hosts the form.
+4. Go to **WooCommerce → EU Withdrawal** to configure the notification email address and the page that hosts the form. Without WooCommerce, the settings live at **Withdrawals → Settings**.
 5. Add the URL of the withdrawal page to your footer or to the legal links section so it is visible from any page on your site.
 
 == Frequently Asked Questions ==
@@ -117,6 +117,10 @@ Each request is saved as a private custom post type entry called `ayudawp_withdr
 = Does it support HPOS (High-Performance Order Storage)? =
 
 Yes. The plugin declares HPOS compatibility on load.
+
+= Does the plugin work without WooCommerce? =
+
+Yes. The form, shortcode, withdrawal request log, email notifications, SHA-256 receipt hash and native GDPR integration all run as a standalone tool, with their own top-level **Withdrawals** menu in the admin and a **Settings** submenu. The plugin layers extra features on top automatically when WooCommerce is active: order/email validation with the 14-day deadline, "My Account" withdrawal endpoint, withdrawal notice injected into transactional emails, "Withdrawal" column in the orders screen, private order notes on every status change, and Article 16 exclusions by product/category. Activating WooCommerce later lights those features up; deactivating it leaves the standalone features intact.
 
 = Does it work with plugins that change the WooCommerce order number (Sequential Order Numbers, Custom Order Numbers, etc.)? =
 
@@ -169,54 +173,25 @@ Yes. The plugin implements every functional requirement that Directive 2023/2673
 2. Withdrawal log inside the WordPress admin.
 3. Per-request detail screen with status management.
 4. WooCommerce My Account integration with per-order Withdraw button.
+5. EU Withdrawal Settings Page (WooCommece active)
+6. EU Withdrawal Settings Page (Standalone)
 
 == Changelog ==
+
+= 1.4.1 =
+* Fix: removed `Requires Plugins: woocommerce` from the plugin header. The plugin has always been designed to run as a standalone tool (its own top-level **Withdrawals** menu and **Settings** submenu activate automatically when WooCommerce is not present), but the header was blocking activation on sites without WooCommerce. Stores that don't use WooCommerce can now use the public form, shortcode, request log, email notifications, SHA-256 receipt hash and native GDPR integration as a standalone solution. WooCommerce-specific features (order validation, My Account endpoint, transactional email injection, order notes, Article 16 exclusions) still light up automatically when WooCommerce is active.
+* Tweak: reworded the plugin description and FAQ to make the standalone mode explicit.
 
 = 1.4.0 =
 * New: native integration with the WordPress GDPR tools. The plugin contributes a suggested Privacy Policy snippet (visible in **Settings → Privacy → Policy Guide**) and registers a personal data exporter and eraser, so admins can answer access and erasure requests for withdrawal data from **Tools → Export Personal Data** and **Tools → Erase Personal Data** without leaving WordPress. The exporter and eraser match by customer email and cover every meta field stored alongside the request (name, order reference, IP, user-agent, scope, submission timestamp, receipt hash and free-text details).
 * New: declares `Requires Plugins: woocommerce` in the plugin header so WordPress can prompt users to install or activate WooCommerce before activating the plugin.
 
-= 1.3.0 =
-* New: configurable list of order statuses for which the withdrawal button and email notice are offered. All WooCommerce-registered statuses appear in the new **WooCommerce → EU Withdrawal → Eligible order statuses** section (custom statuses from shipping or fulfilment plugins included). Default: Processing and Completed.
-* New: the notice is now also injected in the **Customer invoice / Order details** email (the manually triggered one). It only renders when the order status matches the configured list, so the manual invoice can still be sent on any status without leaking the notice.
-* Change: the notice is no longer shipped in the **On-hold** email by default. On-hold typically means payment is still pending, so offering the right of withdrawal at that point would be misleading. Sites that want the previous behaviour can opt back in via the `ayudawp_euw_email_ids` filter.
-* New filter `ayudawp_euw_allowed_statuses` to override the eligible statuses programmatically (receives the array and the current `WC_Order` when available).
-
-= 1.2.2 =
-* Fix: the form now resolves the order by its displayed number, not just by the internal post ID. Compatible with WooCommerce Sequential Order Numbers, Sequential Order Numbers Pro, Custom Order Numbers for WooCommerce (WPFactory) and any plugin that stores the customer-facing number in the standard `_order_number` post meta.
-* Improvement: the "Withdraw" button on the WooCommerce **My Account → Orders** screen and the link injected into WooCommerce transactional emails now pre-fill the form with the same order number the customer sees in their receipt.
-* New filter `ayudawp_euw_pre_resolve_wc_order` to short-circuit the resolver for plugins with non-meta numbering schemes (e.g. YITH Sequential Order Number) and `ayudawp_euw_resolve_wc_order` for late override or auditing.
-
-= 1.2.1 =
-* Fix: validate that the WooCommerce order exists when WC is active. The previous fallback used to accept submissions whose order number could not be matched against a real WC order — intended as an escape hatch for non-WC purchases — which let users submit withdrawals with completely invented order numbers. Sites that genuinely accept non-WC purchases can opt back into the lenient behaviour with the new `ayudawp_euw_allow_unverified_order` filter.
-* Fix: translate the Scope value (Full/Partial) in the withdrawal detail metabox. It used to render the raw stored value in English even on translated sites.
-
-= 1.2.0 =
-* New: Article 16 exclusions. Mark individual products or whole WooCommerce categories as excluded from the right of withdrawal. Subcategories inherit the exclusion from the parent automatically. Withdrawal requests on orders containing excluded items are flagged for manual review (never auto-rejected) so a partial withdrawal over the rest of the order can still be valid.
-* New: instant-search picker for excluded categories in the settings page, with removable chips and instant auto-save.
-* New: inherited exclusion is reflected in the product editor — the per-product checkbox renders ticked and disabled with a note pointing to the category responsible for the inheritance.
-* New: verifiable SHA-256 receipt hash. Every submission generates a hash sent to the customer in the confirmation email and stored on the request. Acts as tamper-evident proof on a durable medium and can be recomputed later from the stored fields.
-* New: configurable withdrawal deadline. Choose whether the 14-day window starts from the order date or from the WooCommerce completion date, and add extra grace days directly from the settings page. The `ayudawp_euw_grace_days` filter still works on top of the stored value.
-* New: submission timestamp (UTC) stored alongside each request and surfaced in the request detail metabox.
-* Tweak: polished CPT labels ("Edit withdrawal", "New withdrawal", etc.).
-
-= 1.1.0 =
-* New: customer email notifications on every status change (accepted, rejected, completed).
-* New: optional admin comment forwarded to the customer on status change. Required for rejections, optional for completed requests.
-* New: WooCommerce order notes on every status change so the order timeline reflects the full withdrawal lifecycle.
-* New: bulk actions in the withdrawals listing to mark several requests as accepted, rejected or completed at once.
-* New: "Withdrawal" column in the WooCommerce orders screen (legacy and HPOS) showing the status of any linked request, toggleable from "Screen Options".
-* Tweak: trimmed inline styles in the WooCommerce email notice so it inherits the email template styles instead of forcing a coloured callout box.
-
-= 1.0.0 =
-* Initial release.
-
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/eu-withdrawal-compliance/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 1.4.0 =
-Adds native GDPR integration: withdrawal data is now available through the WordPress Tools → Export / Erase Personal Data screens and a suggested Privacy Policy snippet appears in Settings → Privacy. Declares WooCommerce as a required plugin in the header.
+= 1.4.1 =
+Fixes a header that blocked activation on sites without WooCommerce. The plugin now runs as standalone with its own admin menu — WooCommerce features (My Account endpoint, order validation, exclusions, email injection) still activate automatically when WC is present.
 
 == Support ==
 

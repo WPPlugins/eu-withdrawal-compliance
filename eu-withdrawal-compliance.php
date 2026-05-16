@@ -2,12 +2,11 @@
 /**
  * Plugin Name:       EU Withdrawal Compliance
  * Plugin URI:        https://servicios.ayudawp.com
- * Description:       Adds the EU online withdrawal function required by Directive (EU) 2023/2673 from June 19, 2026. Includes a shortcode, a Gutenberg-friendly form, a WooCommerce "My account" endpoint and a full admin log.
- * Version:           1.4.0
+ * Description:       Adds the EU online withdrawal function required by Directive (EU) 2023/2673 from June 19, 2026. Includes a shortcode, a Gutenberg-friendly form, an optional WooCommerce "My account" endpoint and a full admin log.
+ * Version:           1.4.1
  * Requires at least: 6.0
  * Tested up to:      7.0
  * Requires PHP:      7.4
- * Requires Plugins:  woocommerce
  * Author:            Fernando Tellado
  * Author URI:        https://tellado.es
  * License:           GPL v2 or later
@@ -25,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_EUW_VERSION', '1.4.0' );
+define( 'AYUDAWP_EUW_VERSION', '1.4.1' );
 define( 'AYUDAWP_EUW_FILE', __FILE__ );
 define( 'AYUDAWP_EUW_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_EUW_URL', plugin_dir_url( __FILE__ ) );
