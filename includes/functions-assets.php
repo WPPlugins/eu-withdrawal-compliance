@@ -73,6 +73,54 @@ function ayudawp_euw_enqueue_frontend() {
 add_action( 'wp_enqueue_scripts', 'ayudawp_euw_enqueue_frontend' );
 
 /**
+ * Enqueue the excluded-product notice CSS on single product pages that need it.
+ *
+ * Dashicons is enqueued alongside because the front-end does not load it by
+ * default and the notice uses a dashicon glyph. The product ID is resolved
+ * via the queried object instead of the `$product` global because the
+ * global isn't populated yet when `wp_enqueue_scripts` fires.
+ */
+function ayudawp_euw_enqueue_excluded_notice_assets() {
+
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		return;
+	}
+
+	if ( ! function_exists( 'ayudawp_euw_excluded_notice_is_enabled' )
+		|| ! ayudawp_euw_excluded_notice_is_enabled()
+	) {
+		return;
+	}
+
+	if ( ! function_exists( 'wc_get_product' ) ) {
+		return;
+	}
+
+	$product_id = (int) get_queried_object_id();
+	$product    = $product_id ? wc_get_product( $product_id ) : null;
+
+	if ( ! $product instanceof WC_Product ) {
+		return;
+	}
+
+	if ( ! function_exists( 'ayudawp_euw_is_product_excluded' )
+		|| ! ayudawp_euw_is_product_excluded( (int) $product->get_id() )
+	) {
+		return;
+	}
+
+	wp_enqueue_style( 'dashicons' );
+
+	wp_enqueue_style(
+		'ayudawp-euw-excluded-notice',
+		AYUDAWP_EUW_URL . 'assets/css/excluded-notice.css',
+		array( 'dashicons' ),
+		AYUDAWP_EUW_VERSION
+	);
+}
+add_action( 'wp_enqueue_scripts', 'ayudawp_euw_enqueue_excluded_notice_assets' );
+
+/**
  * Enqueue admin CSS on the withdrawal CPT screens and on the settings page.
  *
  * Also loads Thickbox on the settings page so the promo banner can open the
@@ -108,30 +156,8 @@ function ayudawp_euw_enqueue_admin( $hook ) { // phpcs:ignore Generic.CodeAnalys
 	);
 
 	// Thickbox is only needed on the settings page where the promo banner lives.
-	// The instant-search picker for excluded categories also lives there.
 	if ( $is_settings_screen ) {
-
 		add_thickbox();
-
-		wp_enqueue_script(
-			'ayudawp-euw-admin-exclusions',
-			AYUDAWP_EUW_URL . 'assets/js/admin-exclusions.js',
-			array( 'jquery' ),
-			AYUDAWP_EUW_VERSION,
-			true
-		);
-
-		wp_localize_script(
-			'ayudawp-euw-admin-exclusions',
-			'ayudawpEuwExclusions',
-			array(
-				'i18n' => array(
-					'noResults'   => __( 'No matching categories.', 'eu-withdrawal-compliance' ),
-					/* translators: %s is replaced with the category name in JavaScript. */
-					'removeLabel' => __( 'Remove %s from exclusions', 'eu-withdrawal-compliance' ),
-				),
-			)
-		);
 	}
 }
 add_action( 'admin_enqueue_scripts', 'ayudawp_euw_enqueue_admin' );

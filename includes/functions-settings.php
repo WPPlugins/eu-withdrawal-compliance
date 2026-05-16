@@ -90,16 +90,6 @@ function ayudawp_euw_register_settings() {
 		)
 	);
 
-	register_setting(
-		'ayudawp_euw_settings_group',
-		'ayudawp_euw_excluded_categories',
-		array(
-			'type'              => 'array',
-			'sanitize_callback' => 'ayudawp_euw_sanitize_excluded_categories',
-			'default'           => array(),
-		)
-	);
-
 	add_settings_section(
 		'ayudawp_euw_main_section',
 		__( 'General', 'eu-withdrawal-compliance' ),
@@ -168,15 +158,216 @@ function ayudawp_euw_register_settings() {
 		'ayudawp-euw-settings'
 	);
 
+	// Checkout consent settings (Art. 16(m) and Art. 14(4)(a)).
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_consent_a_enabled',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'yes',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_consent_a_text',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'wp_kses_post',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_consent_b_enabled',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'yes',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_consent_b_text',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'wp_kses_post',
+			'default'           => '',
+		)
+	);
+
+	// Annex I.B settings.
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_annex_b_enabled',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'yes',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_trader_phone',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_text_field',
+			'default'           => '',
+		)
+	);
+
+	// Excluded-product notice settings.
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_enabled',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'yes',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_title_art16m_digital',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_text_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_body_art16m_digital',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'wp_kses_post',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_title_art16_other',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_text_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_body_art16_other',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'wp_kses_post',
+			'default'           => '',
+		)
+	);
+
+	// New sections (rendered after the existing General/Eligibility/Deadline/Exclusions sections).
+	add_settings_section(
+		'ayudawp_euw_consent_section',
+		__( 'Checkout consent', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_consent_section_callback',
+		'ayudawp-euw-settings'
+	);
+
 	add_settings_field(
-		'ayudawp_euw_excluded_categories',
-		__( 'Excluded product categories', 'eu-withdrawal-compliance' ),
-		'ayudawp_euw_field_excluded_categories_callback',
+		'ayudawp_euw_consent_a_enabled',
+		__( 'Digital content consent', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_consent_a_callback',
 		'ayudawp-euw-settings',
-		'ayudawp_euw_exclusions_section'
+		'ayudawp_euw_consent_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_consent_b_enabled',
+		__( 'Service-start consent', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_consent_b_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_consent_section'
+	);
+
+	add_settings_section(
+		'ayudawp_euw_annex_b_section',
+		__( 'Model withdrawal form', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_annex_b_section_callback',
+		'ayudawp-euw-settings'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_annex_b_enabled',
+		__( 'Show model form', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_annex_b_enabled_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_annex_b_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_trader_phone',
+		__( 'Trader phone (optional)', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_trader_phone_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_annex_b_section'
+	);
+
+	add_settings_section(
+		'ayudawp_euw_excluded_notice_section',
+		__( 'Excluded products notice', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_excluded_notice_section_callback',
+		'ayudawp-euw-settings'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_excluded_notice_enabled',
+		__( 'Show notice on excluded products', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_excluded_notice_enabled_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_excluded_notice_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_excluded_notice_digital',
+		__( 'Notice for digital content (Art. 16(m))', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_excluded_notice_digital_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_excluded_notice_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_excluded_notice_other',
+		__( 'Notice for other Article 16 exceptions', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_excluded_notice_other_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_excluded_notice_section'
+	);
+
+	add_settings_section(
+		'ayudawp_euw_link_visibility_section',
+		__( 'Withdrawal link visibility', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_link_visibility_section_callback',
+		'ayudawp-euw-settings'
 	);
 }
 add_action( 'admin_init', 'ayudawp_euw_register_settings' );
+
+/**
+ * Sanitize an option that only accepts the literal values "yes" or "no".
+ *
+ * @param mixed $value Submitted value.
+ * @return string Either 'yes' or 'no'.
+ */
+function ayudawp_euw_sanitize_yes_no( $value ) {
+
+	return 'yes' === $value ? 'yes' : 'no';
+}
 
 /**
  * Section description.
@@ -198,7 +389,7 @@ function ayudawp_euw_field_email_callback() {
 		esc_attr( $value )
 	);
 
-	echo '<p class="description">' . esc_html__( 'Address that receives a notification each time a customer submits a withdrawal request.', 'eu-withdrawal-compliance' ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Address that receives a notification each time a customer submits a withdrawal request. Defaults to the site admin email if left empty.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -232,7 +423,7 @@ function ayudawp_euw_field_page_callback() {
 		)
 	);
 
-	echo '<p class="description">' . esc_html__( 'Page where the withdrawal form is published. Make sure it includes the [ayudawp_withdrawal_form] shortcode.', 'eu-withdrawal-compliance' ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Mandatory.</strong> Page where the withdrawal form is published. Make sure it includes the <code>[ayudawp_withdrawal_form]</code> shortcode. The plugin creates one automatically on activation.', 'eu-withdrawal-compliance' ), array( 'strong' => array(), 'code' => array() ) ) . '</p>';
 }
 
 /**
@@ -321,7 +512,7 @@ function ayudawp_euw_field_allowed_statuses_callback() {
 
 	echo '</fieldset>';
 
-	echo '<p class="description">' . esc_html__( 'Defaults to Processing and Completed. Plugins that register additional statuses (e.g. shipping plugins) appear here automatically.', 'eu-withdrawal-compliance' ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Defaults to Processing and Completed. Plugins that register additional statuses (e.g. shipping plugins) appear here automatically.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -369,7 +560,7 @@ function ayudawp_euw_field_deadline_basis_callback() {
 	}
 	echo '</select>';
 
-	echo '<p class="description">' . esc_html__( 'If you choose Completion date but the order is not yet completed, the plugin falls back to the order date.', 'eu-withdrawal-compliance' ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Pick the date your jurisdiction treats as the start of the 14-day window. If you choose Completion date but the order is not yet completed, the plugin falls back to the order date.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -385,102 +576,393 @@ function ayudawp_euw_field_grace_days_callback() {
 		esc_html__( 'days', 'eu-withdrawal-compliance' )
 	);
 
-	echo '<p class="description">' . esc_html__( 'Extra days added on top of the 14-day legal minimum. Useful when you offer a longer return window than required.', 'eu-withdrawal-compliance' ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Extra days added on top of the 14-day legal minimum. Useful when you offer a longer return window than required.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
- * Exclusions section description.
+ * Article 16 exclusions section — informational block.
+ *
+ * Article 16 of EU Directive 2011/83 lets traders exempt certain goods or
+ * services from the right of withdrawal. Since 1.5.0, that flag is set per
+ * product (and inherited from product categories) via the "Withdrawal
+ * status" dropdown — no longer from a global list in this settings page.
+ * The two buttons below are short-cuts to those two screens; we never
+ * managed exclusions in two places at the same time on purpose, so this
+ * section is intentionally informational only.
+ *
+ * Existing values from the pre-1.5.0 chip picker are migrated to the new
+ * per-category term meta by `ayudawp_euw_migrate_excluded_categories_option()`,
+ * so upgrading does not lose any configuration.
  */
 function ayudawp_euw_exclusions_section_callback() {
 
-	echo '<p>' . esc_html__( 'Article 16 of EU Directive 2011/83 lists categories of goods exempted from the right of withdrawal: custom-made products, perishable goods, sealed digital content opened by the consumer, hygiene-sealed items, etc. Pick the WooCommerce categories that fit those exceptions, or mark individual products in the product editor under "Excluded from right of withdrawal". Withdrawal requests on orders containing excluded items are flagged for manual review — never auto-rejected, since a partial withdrawal over the rest of the order can still be valid.', 'eu-withdrawal-compliance' ) . '</p>';
-}
+	echo '<p>' . esc_html__( 'Article 16 of EU Directive 2011/83 lists categories of goods exempted from the right of withdrawal: custom-made products, perishable goods, sealed digital content opened by the consumer, hygiene-sealed items, etc. Withdrawal requests on orders containing excluded items are flagged for manual review — never auto-rejected, since a partial withdrawal over the rest of the order can still be valid.', 'eu-withdrawal-compliance' ) . '</p>';
 
-/**
- * Sanitize the excluded categories option to a clean array of term IDs.
- *
- * @param mixed $value Submitted value.
- * @return array<int, int>
- */
-function ayudawp_euw_sanitize_excluded_categories( $value ) {
+	echo '<p>' . wp_kses(
+		__( 'Each product (and product category) now carries its own <strong>Withdrawal status</strong> dropdown that controls both the Article 16 exclusion and the matching checkout consent in one place. Set the status on a category to apply it to every product underneath; override on a specific product when needed.', 'eu-withdrawal-compliance' ),
+		array( 'strong' => array() )
+	) . '</p>';
 
-	if ( ! is_array( $value ) ) {
-		return array();
-	}
+	if ( ! class_exists( 'WooCommerce' ) ) {
 
-	return array_values( array_filter( array_map( 'absint', $value ) ) );
-}
+		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so there are no product categories or products to configure yet.', 'eu-withdrawal-compliance' ) . '</p>';
 
-/**
- * Excluded categories instant-search field.
- *
- * Renders a typeahead input that adds chips to a list below. Each add/remove
- * is auto-saved via AJAX, no "Save changes" needed for this particular field.
- */
-function ayudawp_euw_field_excluded_categories_callback() {
-
-	if ( ! taxonomy_exists( 'product_cat' ) ) {
-		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so there are no product categories to choose from.', 'eu-withdrawal-compliance' ) . '</p>';
 		return;
 	}
 
-	$selected_ids   = ayudawp_euw_get_excluded_category_ids();
-	$selected_terms = array();
+	$categories_url = admin_url( 'edit-tags.php?taxonomy=product_cat&post_type=product' );
+	$products_url   = admin_url( 'edit.php?post_type=product' );
+	?>
+	<p>
+		<a href="<?php echo esc_url( $categories_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+			<?php esc_html_e( 'Open product categories', 'eu-withdrawal-compliance' ); ?>
+			<span class="dashicons dashicons-external" aria-hidden="true" style="font-size:14px;line-height:1.4;vertical-align:middle;margin-left:4px;"></span>
+		</a>
+		<a href="<?php echo esc_url( $products_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+			<?php esc_html_e( 'Open products list', 'eu-withdrawal-compliance' ); ?>
+			<span class="dashicons dashicons-external" aria-hidden="true" style="font-size:14px;line-height:1.4;vertical-align:middle;margin-left:4px;"></span>
+		</a>
+	</p>
+	<p class="description">
+		<?php esc_html_e( 'Edit a category or a product, look for the "Withdrawal status" dropdown, pick the status that fits and save. Categories from previous versions of the plugin have been migrated automatically.', 'eu-withdrawal-compliance' ); ?>
+	</p>
+	<?php
+}
 
-	if ( ! empty( $selected_ids ) ) {
+/**
+ * Checkout consent section description.
+ */
+function ayudawp_euw_consent_section_callback() {
 
-		$terms_query = get_terms(
-			array(
-				'taxonomy'   => 'product_cat',
-				'hide_empty' => false,
-				'include'    => $selected_ids,
-				'orderby'    => 'include',
-			)
+	echo '<p>' . esc_html__( 'These two checkboxes can be injected at the WooCommerce checkout for products (or product categories) that you flag in the product editor. They cover the two checkout-time consents the EU consumer-rights regime expects when you want to apply specific exceptions to the right of withdrawal.', 'eu-withdrawal-compliance' ) . '</p>';
+
+	echo '<p>' . esc_html__( 'The fields are independent from the Article 16 exclusion flag — tick the corresponding consent type in the product or category edit screen for every item where you want the checkbox to appear at checkout.', 'eu-withdrawal-compliance' ) . '</p>';
+
+	if ( class_exists( 'WooCommerce' ) && ayudawp_euw_checkout_uses_block() ) {
+
+		echo '<p><strong>' . esc_html__( 'Heads up:', 'eu-withdrawal-compliance' ) . '</strong> ';
+		echo esc_html__( 'your checkout page uses the WooCommerce Checkout block. This version of the plugin injects the consents only into the classic shortcode checkout. To use them in v1.5.0, replace the Checkout block with the [woocommerce_checkout] shortcode in the checkout page. Block-based checkout support is planned for a future release.', 'eu-withdrawal-compliance' );
+		echo '</p>';
+	}
+}
+
+/**
+ * Detect whether the configured WooCommerce checkout page uses the block.
+ *
+ * @return bool
+ */
+function ayudawp_euw_checkout_uses_block() {
+
+	if ( ! function_exists( 'wc_get_page_id' ) || ! function_exists( 'has_block' ) ) {
+		return false;
+	}
+
+	$checkout_page_id = wc_get_page_id( 'checkout' );
+
+	if ( $checkout_page_id <= 0 ) {
+		return false;
+	}
+
+	$page = get_post( $checkout_page_id );
+
+	if ( ! $page ) {
+		return false;
+	}
+
+	return has_block( 'woocommerce/checkout', $page );
+}
+
+/**
+ * Type A consent field callback (mandatory, digital content).
+ */
+function ayudawp_euw_field_consent_a_callback() {
+
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so checkout consents cannot be injected.', 'eu-withdrawal-compliance' ) . '</p>';
+		return;
+	}
+
+	$enabled = get_option( 'ayudawp_euw_consent_a_enabled', 'yes' );
+	$text    = (string) get_option( 'ayudawp_euw_consent_a_text', '' );
+
+	if ( '' === trim( $text ) && function_exists( 'ayudawp_euw_consent_a_default_text' ) ) {
+		$text = ayudawp_euw_consent_a_default_text();
+	}
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="ayudawp_euw_consent_a_enabled" value="yes" <?php checked( 'yes', $enabled ); ?>>
+			<?php esc_html_e( 'Enable globally', 'eu-withdrawal-compliance' ); ?>
+		</label>
+		<p class="description">
+			<?php
+			echo wp_kses(
+				__( '<strong>Mandatory if you sell digital content.</strong> Required for online courses, downloads, software, eBooks and paid memberships when you want to rely on the Article 16(m) exception of Directive 2011/83/EU (Art. 103.m TRLGDCU in Spain). Without this checkbox accepted and recorded, the consumer keeps the 14-day withdrawal right even after accessing the content. Otherwise <strong>Optional</strong>. When in doubt, consult a lawyer.', 'eu-withdrawal-compliance' ),
+				array( 'strong' => array() )
+			);
+			?>
+		</p>
+		<p>
+			<label for="ayudawp_euw_consent_a_text"><strong><?php esc_html_e( 'Checkbox text shown at checkout', 'eu-withdrawal-compliance' ); ?></strong></label>
+			<textarea name="ayudawp_euw_consent_a_text" id="ayudawp_euw_consent_a_text" rows="3" class="large-text"><?php echo esc_textarea( $text ); ?></textarea>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Leave empty to fall back to the bundled default. Basic HTML allowed: links, strong, em.', 'eu-withdrawal-compliance' ); ?>
+		</p>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Type B consent field callback (optional, service started early).
+ */
+function ayudawp_euw_field_consent_b_callback() {
+
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so checkout consents cannot be injected.', 'eu-withdrawal-compliance' ) . '</p>';
+		return;
+	}
+
+	$enabled = get_option( 'ayudawp_euw_consent_b_enabled', 'yes' );
+	$text    = (string) get_option( 'ayudawp_euw_consent_b_text', '' );
+
+	if ( '' === trim( $text ) && function_exists( 'ayudawp_euw_consent_b_default_text' ) ) {
+		$text = ayudawp_euw_consent_b_default_text();
+	}
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="ayudawp_euw_consent_b_enabled" value="yes" <?php checked( 'yes', $enabled ); ?>>
+			<?php esc_html_e( 'Enable globally', 'eu-withdrawal-compliance' ); ?>
+		</label>
+		<p class="description">
+			<?php
+			echo wp_kses(
+				__( '<strong>Optional.</strong> Useful for ongoing services (maintenance plans, consultancy, SaaS, subscriptions). Backed by Article 14(4)(a) of Directive 2011/83/EU (Art. 108.3 TRLGDCU in Spain). With this checkbox accepted and recorded, you may charge a pro-rated amount for the work done if the customer withdraws within the 14-day window. Without it, an early withdrawal forces a full refund regardless of the work already delivered.', 'eu-withdrawal-compliance' ),
+				array( 'strong' => array() )
+			);
+			?>
+		</p>
+		<p>
+			<label for="ayudawp_euw_consent_b_text"><strong><?php esc_html_e( 'Checkbox text shown at checkout', 'eu-withdrawal-compliance' ); ?></strong></label>
+			<textarea name="ayudawp_euw_consent_b_text" id="ayudawp_euw_consent_b_text" rows="3" class="large-text"><?php echo esc_textarea( $text ); ?></textarea>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Leave empty to fall back to the bundled default. Basic HTML allowed: links, strong, em.', 'eu-withdrawal-compliance' ); ?>
+		</p>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Annex I.B section description.
+ */
+function ayudawp_euw_annex_b_section_callback() {
+
+	echo '<p>' . esc_html__( 'Annex I.B of Directive 2011/83/EU defines a standard model withdrawal form (Anexo B in the Spanish TRLGDCU). Providing it is part of the pre-contractual information obligations of Art. 6(1)(h) — the online function from Directive 2023/2673 complements but does not replace this requirement. Enable the block to expose the model right below the public withdrawal form, with a printable view available from the same page.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * Annex I.B enabled field callback.
+ */
+function ayudawp_euw_field_annex_b_enabled_callback() {
+
+	$enabled = get_option( 'ayudawp_euw_annex_b_enabled', 'yes' );
+
+	?>
+	<label>
+		<input type="checkbox" name="ayudawp_euw_annex_b_enabled" value="yes" <?php checked( 'yes', $enabled ); ?>>
+		<?php esc_html_e( 'Display the model form below the public withdrawal form', 'eu-withdrawal-compliance' ); ?>
+	</label>
+	<p class="description">
+		<?php
+		echo wp_kses(
+			__( '<strong>Recommended.</strong> Providing the model withdrawal form is a pre-contractual information obligation under Art. 6(1)(h) of Directive 2011/83/EU. The model is generated from the shop name, address and notification email so it works out of the box.', 'eu-withdrawal-compliance' ),
+			array( 'strong' => array() )
 		);
+		?>
+	</p>
+	<?php
+}
 
-		if ( ! is_wp_error( $terms_query ) ) {
-			$selected_terms = $terms_query;
-		}
+/**
+ * Trader phone field callback.
+ */
+function ayudawp_euw_field_trader_phone_callback() {
+
+	$value = (string) get_option( 'ayudawp_euw_trader_phone', '' );
+
+	printf(
+		'<input type="text" name="ayudawp_euw_trader_phone" value="%s" class="regular-text">',
+		esc_attr( $value )
+	);
+
+	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Annex I.B includes a phone line in the trader address block — leave empty if you only want email contact.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+}
+
+/**
+ * Excluded-notice section description.
+ */
+function ayudawp_euw_excluded_notice_section_callback() {
+
+	echo '<p>' . esc_html__( 'Surface a visible warning on the public product page whenever the product is flagged as excluded from the right of withdrawal (directly or by category inheritance). Reinforces informed consent and reduces post-purchase complaints, but is not legally required as such — it complements the Article 16 exclusions you already manage above.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * Excluded-notice enabled field callback.
+ */
+function ayudawp_euw_field_excluded_notice_enabled_callback() {
+
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so there are no product pages where the notice could be rendered.', 'eu-withdrawal-compliance' ) . '</p>';
+		return;
+	}
+
+	$enabled = get_option( 'ayudawp_euw_excluded_notice_enabled', 'yes' );
+
+	?>
+	<label>
+		<input type="checkbox" name="ayudawp_euw_excluded_notice_enabled" value="yes" <?php checked( 'yes', $enabled ); ?>>
+		<?php esc_html_e( 'Show the notice on excluded product pages', 'eu-withdrawal-compliance' ); ?>
+	</label>
+	<p class="description">
+		<?php
+		echo wp_kses(
+			__( '<strong>Recommended.</strong> Renders between price and add-to-cart button on the single product page when the product is marked as excluded. Reinforces informed consent before the purchase.', 'eu-withdrawal-compliance' ),
+			array( 'strong' => array() )
+		);
+		?>
+	</p>
+	<?php
+}
+
+/**
+ * Render the title+body editor for a given excluded-notice status.
+ *
+ * Outputs the input + textarea pair and a single description so the admin
+ * sees one cohesive editor per status (digital content or other Article 16
+ * exception). Reused by the two status-specific callbacks below.
+ *
+ * @param string $status Either 'art16m_digital' or 'art16_other'.
+ */
+function ayudawp_euw_render_excluded_notice_status_editor( $status ) {
+
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		return;
+	}
+
+	if ( ! in_array( $status, array( 'art16m_digital', 'art16_other' ), true ) ) {
+		return;
+	}
+
+	$title_option = 'ayudawp_euw_excluded_notice_title_' . $status;
+	$body_option  = 'ayudawp_euw_excluded_notice_body_' . $status;
+
+	$title = (string) get_option( $title_option, '' );
+	if ( '' === trim( $title ) && function_exists( 'ayudawp_euw_excluded_notice_title' ) ) {
+		$title = ayudawp_euw_excluded_notice_title( $status );
+	}
+
+	$body = (string) get_option( $body_option, '' );
+	if ( '' === trim( $body ) && function_exists( 'ayudawp_euw_excluded_notice_body' ) ) {
+		$body = ayudawp_euw_excluded_notice_body( $status );
 	}
 	?>
-	<div class="ayudawp-euw-cat-picker"
-		data-nonce="<?php echo esc_attr( wp_create_nonce( 'ayudawp_euw_exclusions' ) ); ?>"
-		data-search-action="ayudawp_euw_search_categories"
-		data-toggle-action="ayudawp_euw_toggle_excluded_category">
+	<p>
+		<label for="<?php echo esc_attr( $title_option ); ?>"><strong><?php esc_html_e( 'Title', 'eu-withdrawal-compliance' ); ?></strong></label>
+		<br>
+		<input type="text" name="<?php echo esc_attr( $title_option ); ?>" id="<?php echo esc_attr( $title_option ); ?>" value="<?php echo esc_attr( $title ); ?>" class="regular-text">
+	</p>
+	<p>
+		<label for="<?php echo esc_attr( $body_option ); ?>"><strong><?php esc_html_e( 'Body', 'eu-withdrawal-compliance' ); ?></strong></label>
+		<br>
+		<textarea name="<?php echo esc_attr( $body_option ); ?>" id="<?php echo esc_attr( $body_option ); ?>" rows="3" class="large-text"><?php echo esc_textarea( $body ); ?></textarea>
+	</p>
+	<p class="description">
+		<?php
+		echo wp_kses(
+			__( '<strong>Optional.</strong> Leave any field empty to fall back to the bundled default. The body supports basic HTML (links, strong, em) and the <code>{withdrawal_page_link}</code> placeholder, which expands to a link to the configured withdrawal page.', 'eu-withdrawal-compliance' ),
+			array(
+				'strong' => array(),
+				'code'   => array(),
+			)
+		);
+		?>
+	</p>
+	<?php
+}
 
-		<div class="ayudawp-euw-cat-picker__search">
-			<input type="search"
-				class="ayudawp-euw-cat-picker__input regular-text"
-				id="ayudawp-euw-cat-picker-input"
-				placeholder="<?php esc_attr_e( 'Search categories to exclude…', 'eu-withdrawal-compliance' ); ?>"
-				autocomplete="off"
-				aria-controls="ayudawp-euw-cat-picker-results"
-				aria-expanded="false">
-			<ul class="ayudawp-euw-cat-picker__results" id="ayudawp-euw-cat-picker-results" role="listbox" hidden></ul>
-		</div>
+/**
+ * Excluded-notice digital-content editor callback.
+ */
+function ayudawp_euw_field_excluded_notice_digital_callback() {
 
-		<ul class="ayudawp-euw-cat-picker__chips" id="ayudawp-euw-cat-picker-chips" aria-live="polite">
-			<?php foreach ( $selected_terms as $term ) : ?>
-				<?php $breadcrumb = ayudawp_euw_get_category_breadcrumb( $term ); ?>
-				<li class="ayudawp-euw-chip" data-term-id="<?php echo esc_attr( (int) $term->term_id ); ?>">
-					<span class="ayudawp-euw-chip__label">
-						<strong><?php echo esc_html( $term->name ); ?></strong>
-						<?php if ( '' !== $breadcrumb ) : ?>
-							<span class="ayudawp-euw-chip__breadcrumb">(<?php echo esc_html( $breadcrumb ); ?>)</span>
-						<?php endif; ?>
-					</span>
-					<button type="button"
-						class="ayudawp-euw-chip__remove"
-						aria-label="<?php
-							/* translators: %s: category name. */
-							echo esc_attr( sprintf( __( 'Remove %s from exclusions', 'eu-withdrawal-compliance' ), $term->name ) );
-						?>">×</button>
-				</li>
-			<?php endforeach; ?>
-		</ul>
+	ayudawp_euw_render_excluded_notice_status_editor( 'art16m_digital' );
+}
 
-		<p class="description">
-			<?php esc_html_e( 'Type to search a product category and click it to add. Subcategories inherit the exclusion automatically. Changes are saved instantly.', 'eu-withdrawal-compliance' ); ?>
+/**
+ * Excluded-notice other-Article-16 editor callback.
+ */
+function ayudawp_euw_field_excluded_notice_other_callback() {
+
+	ayudawp_euw_render_excluded_notice_status_editor( 'art16_other' );
+}
+
+/**
+ * Withdrawal link visibility section description and how-to.
+ *
+ * Pure documentation: no fields to register — the section explains how to
+ * link the withdrawal page from the footer using the three available paths
+ * (classic menus, block-theme editor, shortcode).
+ */
+function ayudawp_euw_link_visibility_section_callback() {
+
+	echo '<p>' . esc_html__( 'Article 11a introduced by Directive 2023/2673 requires the online withdrawal function to be clearly identifiable and accessible throughout the withdrawal period. The standard practice is a permanent link in the site footer (next to the privacy policy and terms of service). The plugin never injects anything automatically — pick whichever of the three routes below fits your theme.', 'eu-withdrawal-compliance' ) . '</p>';
+
+	echo '<ol class="ayudawp-euw-link-howto">';
+
+	echo '<li><strong>' . esc_html__( 'Classic themes (Appearance → Menus)', 'eu-withdrawal-compliance' ) . '</strong><br>';
+	echo esc_html__( 'Open the menu assigned to your footer, add the "Right of withdrawal" page from the left column and save. The link will appear in the footer alongside the rest of the menu items.', 'eu-withdrawal-compliance' );
+	echo '</li>';
+
+	echo '<li><strong>' . esc_html__( 'Block themes (Appearance → Editor)', 'eu-withdrawal-compliance' ) . '</strong><br>';
+	echo esc_html__( 'Open the Editor, edit the Footer template part, insert a Navigation or Page List block and link it to the "Right of withdrawal" page. Save the template.', 'eu-withdrawal-compliance' );
+	echo '</li>';
+
+	echo '<li><strong>' . esc_html__( 'Shortcode', 'eu-withdrawal-compliance' ) . '</strong><br>';
+	echo esc_html__( 'Use the following shortcode anywhere a shortcode is accepted (text widgets, classic-editor pages, the "Shortcode" block in block themes):', 'eu-withdrawal-compliance' );
+	echo ' <code>[ayudawp_withdrawal_link]</code><br>';
+	echo esc_html__( 'Optional attributes:', 'eu-withdrawal-compliance' );
+	echo ' <code>text="Withdrawal"</code>, <code>class="my-footer-link"</code>.';
+	echo '</li>';
+
+	echo '</ol>';
+}
+
+/**
+ * Render the legal disclaimer block shown right before the Save button.
+ *
+ * Rendered once on the settings page (not as a WP notice) so it reads as a
+ * sober reminder rather than an alarm. Uses the section dashicon in neutral
+ * grey so it does not compete with form fields above.
+ */
+function ayudawp_euw_render_legal_disclaimer() {
+
+	?>
+	<div class="ayudawp-euw-legal-disclaimer" role="note">
+		<p class="ayudawp-euw-legal-disclaimer__title">
+			<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+			<?php esc_html_e( 'Legal note', 'eu-withdrawal-compliance' ); ?>
+		</p>
+		<p class="ayudawp-euw-legal-disclaimer__body">
+			<?php
+			esc_html_e(
+				'This plugin provides optional technical tools to help comply with the EU withdrawal right (Directive 2011/83/EU as amended by Directive 2023/2673). It does not guarantee legal compliance. The correct configuration depends on your business model, catalog and jurisdiction. For your specific case, consult a lawyer specialised in consumer law.',
+				'eu-withdrawal-compliance'
+			);
+			?>
 		</p>
 	</div>
 	<?php
@@ -504,7 +986,7 @@ function ayudawp_euw_settings_page_html() {
 		if ( $page_id && get_post( $page_id ) ) {
 			$page_url = get_permalink( $page_id );
 			printf(
-				'<p>%1$s <a href="%2$s" target="_blank" rel="noopener">%3$s</a></p>',
+				'<p>%1$s <a href="%2$s" target="_blank" rel="noopener nofollow">%3$s</a></p>',
 				esc_html__( 'Withdrawal form public URL:', 'eu-withdrawal-compliance' ),
 				esc_url( $page_url ),
 				esc_html( $page_url )
@@ -516,6 +998,7 @@ function ayudawp_euw_settings_page_html() {
 			<?php
 			settings_fields( 'ayudawp_euw_settings_group' );
 			do_settings_sections( 'ayudawp-euw-settings' );
+			ayudawp_euw_render_legal_disclaimer();
 			submit_button( __( 'Save changes', 'eu-withdrawal-compliance' ) );
 			?>
 		</form>

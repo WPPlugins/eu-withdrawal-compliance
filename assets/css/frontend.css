@@ -192,3 +192,92 @@
 	height: 1px;
 	overflow: hidden;
 }
+
+/* --- Annex I.B collapsible block ----------------------------------------- */
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b {
+	margin: 1.5rem 0 0;
+	border: 1px solid #e1e1e1;
+	border-radius: 6px;
+	background: #fafafa;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b > summary {
+	cursor: pointer;
+	padding: 0.9rem 1.25rem;
+	font-weight: 600;
+	color: #1a1a1a;
+	font-size: 0.95rem;
+	list-style: revert;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b[open] > summary {
+	border-bottom: 1px solid #e1e1e1;
+	background: #f0f0f1;
+	border-top-left-radius: 6px;
+	border-top-right-radius: 6px;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__article {
+	padding: 1.25rem 1.5rem;
+	color: #1a1a1a;
+	line-height: 1.55;
+	font-size: 0.95rem;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__article p {
+	margin: 0 0 0.85rem;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__intro em {
+	color: #4a4a4a;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__trader {
+	background: #fff;
+	border: 1px solid #e1e1e1;
+	border-radius: 4px;
+	padding: 0.75rem 1rem;
+	margin: 0 0 1rem;
+	font-style: normal;
+	line-height: 1.5;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__field {
+	font-family: monospace;
+	color: #4a4a4a;
+	letter-spacing: 0.05em;
+	word-break: break-all;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__source {
+	margin-top: 1rem;
+	color: #6b6b6b;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-annex-b__print a {
+	display: inline-block;
+	margin-top: 0.25rem;
+	font-weight: 600;
+}
+
+/* Printable view (when ?ayudawp_euw_annex_b=1 replaces the page content). */
+
+.ayudawp-euw-annex-b--print {
+	max-width: 720px;
+	margin: 1.5rem auto;
+	padding: 1.25rem 1.5rem;
+	color: #1a1a1a;
+	line-height: 1.55;
+	font-size: 1rem;
+}
+
+@media print {
+
+	.ayudawp-euw-annex-b--print {
+		max-width: none;
+		margin: 0;
+		padding: 0;
+		font-size: 12pt;
+	}
+}

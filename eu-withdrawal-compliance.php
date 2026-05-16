@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       EU Withdrawal Compliance
  * Plugin URI:        https://servicios.ayudawp.com
- * Description:       Adds the EU online withdrawal function required by Directive (EU) 2023/2673 from June 19, 2026. Includes a shortcode, a Gutenberg-friendly form, an optional WooCommerce "My account" endpoint and a full admin log.
- * Version:           1.4.1
+ * Description:       Free, complete EU Directive 2023/2673 toolkit: withdrawal button, checkout consents (Art. 16(m) & 14(4)(a)), Annex I.B model form, Article 16 exclusions, SHA-256 proof, native GDPR integration. Standalone or with WooCommerce.
+ * Version:           1.5.0
  * Requires at least: 6.0
  * Tested up to:      7.0
  * Requires PHP:      7.4
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_EUW_VERSION', '1.4.1' );
+define( 'AYUDAWP_EUW_VERSION', '1.5.0' );
 define( 'AYUDAWP_EUW_FILE', __FILE__ );
 define( 'AYUDAWP_EUW_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_EUW_URL', plugin_dir_url( __FILE__ ) );
@@ -42,6 +42,9 @@ require_once AYUDAWP_EUW_DIR . 'includes/functions-settings.php';
 require_once AYUDAWP_EUW_DIR . 'includes/functions-woocommerce.php';
 require_once AYUDAWP_EUW_DIR . 'includes/functions-emails-wc.php';
 require_once AYUDAWP_EUW_DIR . 'includes/functions-exclusions.php';
+require_once AYUDAWP_EUW_DIR . 'includes/functions-checkout-consent.php';
+require_once AYUDAWP_EUW_DIR . 'includes/functions-annex-b.php';
+require_once AYUDAWP_EUW_DIR . 'includes/functions-footer-link.php';
 require_once AYUDAWP_EUW_DIR . 'includes/functions-privacy.php';
 require_once AYUDAWP_EUW_DIR . 'includes/class-ayudawp-euw-promo-banner.php';
 

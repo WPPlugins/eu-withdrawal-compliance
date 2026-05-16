@@ -547,6 +547,7 @@ function ayudawp_euw_get_request_for_order( $wc_order_id ) {
 			'no_found_rows'          => true,
 			'update_post_meta_cache' => false,
 			'update_post_term_cache' => false,
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Single-row lookup limited to one row, on a meta key indexed by WordPress (`wp_postmeta.meta_key`). Used to paint the "Withdrawal" column on the orders screen, where alternatives would require a custom table or per-order shadow option.
 			'meta_query'             => array(
 				array(
 					'key'   => '_ayudawp_euw_wc_order_id',

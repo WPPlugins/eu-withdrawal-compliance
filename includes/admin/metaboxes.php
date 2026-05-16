@@ -122,6 +122,99 @@ function ayudawp_euw_metabox_content( $post ) {
 	echo '<div class="ayudawp-euw-details">';
 	echo wp_kses_post( wpautop( $post->post_content ) );
 	echo '</div>';
+
+	ayudawp_euw_render_metabox_checkout_consents( (int) $post->ID );
+}
+
+/**
+ * Render the captured checkout consents stored on the linked WC order.
+ *
+ * Outputs a clean table for each consent type that was active when the
+ * order was placed, including the exact text shown to the customer, the
+ * accepted/declined state, timestamp, IP and user agent. Skips silently
+ * when there is no WC order linked or no consent meta to display so the
+ * metabox stays compact for requests where the section does not apply.
+ *
+ * @param int $post_id Withdrawal CPT ID.
+ */
+function ayudawp_euw_render_metabox_checkout_consents( $post_id ) {
+
+	$wc_order_id = absint( get_post_meta( $post_id, '_ayudawp_euw_wc_order_id', true ) );
+
+	if ( ! $wc_order_id || ! function_exists( 'wc_get_order' ) ) {
+		return;
+	}
+
+	$order = wc_get_order( $wc_order_id );
+
+	if ( ! $order instanceof WC_Order ) {
+		return;
+	}
+
+	$types = array(
+		'a' => __( 'Type A — Digital content (Art. 16(m))', 'eu-withdrawal-compliance' ),
+		'b' => __( 'Type B — Service started early (Art. 14(4)(a))', 'eu-withdrawal-compliance' ),
+	);
+
+	$rendered_any = false;
+	ob_start();
+
+	foreach ( $types as $type => $label ) {
+
+		$accepted  = (string) $order->get_meta( '_ayudawp_euw_consent_' . $type . '_accepted' );
+		$text      = (string) $order->get_meta( '_ayudawp_euw_consent_' . $type . '_text' );
+		$timestamp = (string) $order->get_meta( '_ayudawp_euw_consent_' . $type . '_timestamp' );
+		$ip        = (string) $order->get_meta( '_ayudawp_euw_consent_' . $type . '_ip' );
+		$ua        = (string) $order->get_meta( '_ayudawp_euw_consent_' . $type . '_ua' );
+
+		if ( '' === $accepted && '' === $text && '' === $timestamp ) {
+			continue;
+		}
+
+		$rendered_any = true;
+
+		$accepted_label = ( 'yes' === $accepted )
+			? __( 'Accepted', 'eu-withdrawal-compliance' )
+			: __( 'Declined', 'eu-withdrawal-compliance' );
+
+		?>
+		<h5><?php echo esc_html( $label ); ?></h5>
+		<table class="ayudawp-euw-meta-table">
+			<tbody>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Status', 'eu-withdrawal-compliance' ); ?></th>
+					<td><?php echo esc_html( $accepted_label ); ?></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Text shown at checkout', 'eu-withdrawal-compliance' ); ?></th>
+					<td><?php echo wp_kses_post( $text ); ?></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Timestamp (UTC)', 'eu-withdrawal-compliance' ); ?></th>
+					<td><?php echo esc_html( $timestamp ); ?></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'IP address', 'eu-withdrawal-compliance' ); ?></th>
+					<td><?php echo esc_html( $ip ); ?></td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'User agent', 'eu-withdrawal-compliance' ); ?></th>
+					<td><?php echo esc_html( $ua ); ?></td>
+				</tr>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	$buffer = ob_get_clean();
+
+	if ( ! $rendered_any ) {
+		return;
+	}
+
+	echo '<h4>' . esc_html__( 'Checkout consents', 'eu-withdrawal-compliance' ) . '</h4>';
+	echo wp_kses_post( $buffer );
+	echo '<p class="description">' . esc_html__( 'Snapshot of the consent text exactly as shown to the customer at checkout, together with timestamp, IP and user agent. Use as durable proof if the customer later contests the request.', 'eu-withdrawal-compliance' ) . '</p>';
 }
 
 /**

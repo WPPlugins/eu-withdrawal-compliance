@@ -4,71 +4,105 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Adds the EU online withdrawal function required by Directive (EU) 2023/2673, applicable from June 19, 2026.
+Free, complete EU Directive 2023/2673 toolkit: withdrawal button, checkout consents, Annex I.B form, Article 16 exclusions, SHA-256 proof.
 
 == Description ==
 
-The EU Directive 2023/2673 obliges every online retailer in the European Union to offer a digital withdrawal function from June 19, 2026. The directive requires that exercising the right of withdrawal must be at least as easy as concluding the contract was: a single click should be enough.
+From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in the European Union to offer a digital withdrawal function that is at least as easy to use as the purchase flow itself. Most plugins in the directory stop at "a button". This one ships the **complete toolkit** every EU store needs to comply — and a few things competitors don't offer at any price.
 
-This plugin gives you the most complete implementation in the WordPress.org directory — fully free, no paid tier, no upsells, no premium add-ons — with three features that no other plugin in the directory offers:
+= Only this plugin in the directory ships, all of it, for free =
 
-* **Verifiable SHA-256 receipt hash**: every withdrawal request issues a tamper-evident hash to the customer as durable-medium proof, recoverable from the stored fields if a dispute later arises.
-* **Article 16 exclusions with category inheritance**: mark products or whole WooCommerce categories as excluded from the right of withdrawal — subcategories inherit automatically — included at no extra cost (some competing plugins gate this feature behind their own paid Pro tier).
-* **Native GDPR integration**: contributes a suggested Privacy Policy snippet and registers a personal-data exporter and eraser so admins can answer access and erasure requests directly from **Tools → Export / Erase Personal Data**, no second plugin required.
+* **Verifiable SHA-256 receipt hash** sent to the customer in the confirmation email as tamper-evident durable-medium proof of the request — recomputable from the stored fields if a dispute arises.
+* **Annex I.B model withdrawal form** (Directive 2011/83/EU) generated dynamically from your shop data, rendered as a collapsible block below the public form, with a printable view on the same URL. Meets the pre-contractual information obligation of Art. 6(1)(h).
+* **Double-consent checkboxes at the WooCommerce checkout** for the two consents the directive expects to apply specific exceptions:
+  * Mandatory consent for digital content (Art. 16(m)) — blocks the place-order step until accepted.
+  * Optional consent for services started within the 14-day window (Art. 14(4)(a)) — enables pro-rated billing if the customer later withdraws.
+  Every consent is persisted on the order with the exact text shown, accepted/declined state, timestamp, IP and user agent — durable proof in case of dispute.
+* **Single "Withdrawal status" dropdown per product and per category** with four explicit options (Standard, Digital content, Service started early, Other Article 16 exception). Drives both the Article 16 exclusion flag and the matching checkout consent in one place, with full subcategory inheritance.
+* **Configurable public notice on excluded products**, rendered between price and add-to-cart, with separate title+body for digital content and other Article 16 exceptions.
+* **Article 16 exclusions with category inheritance** — competing plugins gate this behind a paid Pro tier; here it's free.
+* **Native GDPR integration**: suggested Privacy Policy snippet + personal-data exporter + eraser, all keyed on the customer email — no second GDPR plugin to install.
+* **Standalone mode**: the form, shortcode, request log, email notifications, SHA-256 receipt hash, Annex I.B model and GDPR integration all run **without WooCommerce**, under their own top-level **Withdrawals** menu.
 
-The plugin works as a standalone tool — form, shortcode, request log, email notifications, SHA-256 receipt hash and GDPR integration all run without WooCommerce, under their own top-level **Withdrawals** menu. When WooCommerce is active it layers extra store-specific features on top:
+= Public-facing pieces =
 
-* A public withdrawal page automatically created on activation, pre-filled with a neutral, multilingual sample template (with a clear "review with a legal advisor" disclaimer) and the form embedded via shortcode.
-* A `[ayudawp_withdrawal_form]` shortcode you can use anywhere in your site.
-* A "Right of withdrawal" endpoint inside the WooCommerce **My Account** area, with a per-order "Withdraw" button shown only while the configured withdrawal window is open.
-* Automatic injection of an "Exercise withdrawal right here" notice with link to the form inside WooCommerce transactional emails (processing, completed and customer invoice), to comply with the trader's obligation to inform consumers about the existence and placement of the withdrawal function. The list of eligible order statuses is configurable from the settings page (defaults to Processing and Completed).
-* Automatic verification of the order/email pair when WooCommerce is active, including the 14-day deadline check.
-* **Configurable deadline calculation**: choose whether the 14-day window starts from the order date or from the WooCommerce completion date, and add extra grace days from the settings page.
-* **Article 16 exclusions**: mark individual products or whole categories as excluded from the right of withdrawal (custom-made, perishable, sealed digital, etc.). Requests on orders containing excluded items are flagged for the admin to review manually — never auto-rejected, since a partial withdrawal over the rest of the order can still be valid.
-* **Verifiable receipt hash**: every submission generates a SHA-256 hash sent to the customer in the confirmation email so they keep a tamper-evident proof on a durable medium.
-* Private order notes added to the WooCommerce order at every step of the lifecycle: when the request is received and again when it is accepted, rejected or marked as completed (including the admin's comment if any).
-* Confirmation email to the customer on submission and a follow-up email when the request is accepted, rejected or completed. Optional admin comment is forwarded to the customer (required for rejections, optional for completed). Notification email to the shop admin (with reply-to set to the customer for fast handling, sanitized against header injection).
-* Full request log as a private custom post type, with status tracking (pending, accepted, rejected, completed), customer details, IP address, user agent and submission timestamp for legal traceability.
-* Bulk actions in the withdrawals listing to mark several requests as accepted, rejected or completed at once.
-* "Withdrawal" column in the WooCommerce orders screen (legacy and HPOS) showing the status of any linked request, toggleable from "Screen Options".
-* Adaptive admin menu: when WooCommerce is active, settings live at **WooCommerce → EU Withdrawal** and the request log at **WooCommerce → Withdrawals**. Without WooCommerce, the plugin gets its own top-level **Withdrawals** menu with a **Settings** submenu.
-* Honeypot anti-spam protection.
-* Conditional asset loading: CSS only loads on the withdrawal page and inside the plugin admin screens.
-* Native integration with the WordPress GDPR tools: suggested Privacy Policy snippet, personal data exporter and eraser available from **Tools → Export Personal Data** and **Tools → Erase Personal Data**, all keyed on the customer email.
-* Translation-ready, fully escaped, follows WordPress Coding Standards, HPOS-compatible.
+* Public withdrawal page automatically created on activation with a neutral, translation-ready template and the form embedded via shortcode (with a "review with a legal advisor" disclaimer).
+* `[ayudawp_withdrawal_form]` shortcode for embedding the form anywhere on the site.
+* `[ayudawp_withdrawal_link]` shortcode for a permanent link to the withdrawal page from any widget area, footer or template part — helps meet the "clearly identifiable" requirement of Article 11a of Directive 2023/2673 without forcing a specific footer layout.
+* HTML5-semantic form with HTML5 validation, honeypot anti-spam, escaped output, sanitized input and CSRF nonces.
+* Privacy-policy acceptance checkbox before submit, linked to the WordPress-configured Privacy Policy page.
+* Frontend and backend links generated by the plugin carry `rel="noopener nofollow"` to keep the site's link equity contained.
+
+= WooCommerce-specific pieces (auto-activated when WooCommerce is detected) =
+
+* **My Account → Right of withdrawal** endpoint with a per-order "Withdraw" button shown only while the configured deadline window is open, deep-linked to the form with the order pre-filled.
+* **Withdrawal notice injected into transactional emails** (processing, completed, customer invoice) with a direct link to the form pre-filled with the order number. Eligible order statuses configurable; admin emails never receive the notice.
+* **Automatic verification of the order/email pair** when WooCommerce is active, including the 14-day deadline check.
+* **Configurable deadline calculation**: choose order date vs. WooCommerce completion date as the start, plus optional grace days — all from the settings UI, no code.
+* **Order-number compatibility** with Sequential Order Numbers (free and Pro), Custom Order Numbers for WooCommerce (WPFactory) and YITH numbering schemes out of the box; a filter covers any other resolver.
+* **"Withdrawal" column** on the WooCommerce orders screen (legacy and HPOS) showing the status of any linked request, toggleable from Screen Options.
+* **Private order notes** added at every lifecycle step (request received, accepted, rejected, completed) including any admin comment.
+* **HPOS-compatible** from day one, declared via `FeaturesUtil::declare_compatibility()`.
+
+= Admin tooling =
+
+* **Full request log** as a private custom post type with status lifecycle (pending → accepted → rejected → completed), customer details, scope (full / partial), IP, user agent and UTC submission timestamp for legal traceability.
+* **Bulk actions** to mark several requests as accepted, rejected or completed at once, with email notification on transition.
+* **Status metabox** with required comment when rejecting, optional comment when completing — comment forwarded to the customer email.
+* **Confirmation email to the customer** on submission (with the SHA-256 hash as proof) and a follow-up email on every status transition.
+* **Notification email to the shop admin** with reply-to set to the customer, sanitized against header injection.
+* **Captured checkout consents** surfaced in the request detail metabox: exact text, accepted/declined state, timestamp, IP, user agent — durable proof on file.
+* **Adaptive admin menu**: nested under WooCommerce when present, top-level **Withdrawals** menu otherwise.
+* **Legal disclaimer block** in the settings page making it explicit that the plugin provides optional technical tools and does not guarantee legal compliance.
+* **Mandatory / Recommended / Optional tags** on every setting description so the merchant can scan the form quickly.
+
+= Built for production =
+
+* Conditional asset loading: CSS only loads on the withdrawal page, single-product pages that actually show the excluded notice, and plugin admin screens.
+* Translation-ready, bundled es_ES translation, follows WordPress Coding Standards, fully escaped output and sanitized input, capability checks and nonces on every admin action.
+* **6 documented filters and 2 actions** for developers and agencies to extend the plugin without forking.
+* PHP 7.4+, WordPress 6.0+, WooCommerce 7.0+ (optional).
 
 == Why this plugin? ==
 
-The EU directive will be enforced in every member state from June 19, 2026, so several plugins offer a basic withdrawal button. This one stands out because:
+The EU directive becomes enforceable in every member state on June 19, 2026, so the WordPress.org directory is filling up with "withdrawal button" plugins. This one stands out for verifiable reasons:
 
-* It is **fully free with no paid tier**, no premium add-on and no feature locked behind an upsell. Everything described in this page is what you get on install.
-* It is the **only plugin in the directory** that issues a SHA-256 receipt hash as durable-medium proof of every withdrawal request, recoverable from the stored fields if a dispute later arises.
-* It is the **only plugin in the directory** that ships Article 16 product/category exclusions with full subcategory inheritance — a feature that competing plugins gate behind their own paid Pro tier.
-* It is the **only plugin in the directory** that integrates natively with the WordPress GDPR tools (suggested privacy snippet + personal-data exporter and eraser) — no second GDPR plugin to install.
-* It works with Sequential Order Numbers (free and Pro), Custom Order Numbers for WooCommerce (WPFactory) and YITH numbering schemes out of the box.
-* It offers a configurable deadline calculation (order date vs. WooCommerce completion date) and configurable grace days from the settings UI, without writing code.
-* It exposes 6 documented filters and 2 actions so developers and agencies can extend it without forking.
-* It is maintained by a Spanish WordPress trainer with 15+ years on the platform: bundled es_ES translation, prompt replies on the WordPress.org support forum and an active roadmap of free improvements.
+* **Fully free, no paid tier.** No premium add-on, no feature locked behind an upsell, no "Pro" version on the horizon. Everything documented on this page is what you get on install.
+* **The only plugin in the directory** that issues a SHA-256 receipt hash as durable-medium proof of every withdrawal request, recoverable from the stored fields if a dispute later arises.
+* **The only plugin in the directory** that ships the **Annex I.B model withdrawal form** dynamically generated from the shop data, with a printable view — meeting the Art. 6(1)(h) information obligation that the new directive does *not* replace.
+* **The only plugin in the directory** that injects the **two consent checkboxes** (Art. 16(m) digital content and Art. 14(4)(a) service started early) at the WooCommerce checkout, with durable proof persisted on the order.
+* **The only plugin in the directory** that ships **Article 16 product/category exclusions with full subcategory inheritance** — competing plugins gate this behind their own paid Pro tier.
+* **The only plugin in the directory** that integrates natively with the WordPress GDPR tools (Privacy Policy snippet + personal-data exporter and eraser) — no second GDPR plugin to install.
+* **Standalone or with WooCommerce.** Works without WooCommerce as a self-contained tool (form, shortcode, log, emails, SHA-256, GDPR, Annex I.B) and lights up store-specific features automatically when WooCommerce is detected.
+* **Compatible by default** with Sequential Order Numbers (free and Pro), Custom Order Numbers for WooCommerce (WPFactory) and YITH numbering schemes.
+* **Configurable from the settings UI**, without writing code: deadline basis (order date vs. completion date), grace days, eligible order statuses, withdrawal page, notification email, consent text per type, excluded-notice text per type, Annex I.B trader phone.
+* **Developer-friendly**: 6 documented filters + 2 actions so agencies can extend it without forking.
+* **Maintained by a Spanish WordPress trainer with 15+ years on the platform**: bundled es_ES translation, prompt replies on the WordPress.org support forum and an active roadmap of free improvements (CSV export, classic widget, Gutenberg block, dashboard widget, custom WC order status and more — all free).
 
 == Roadmap ==
 
 Planned for upcoming free versions:
 
-* Rate limiting on the public form to prevent abuse.
+* **CSV export of withdrawal requests for audit and accounting** (top priority for v1.6.0).
+* **WooCommerce Checkout block support** for the Art. 16(m) and Art. 14(4)(a) consent checkboxes, using `woocommerce_register_additional_checkout_field()` so the consents work on stores that have already migrated from the classic `[woocommerce_checkout]` shortcode to the block.
+* Classic widget to surface the withdrawal link in themes with widget areas.
+* Gutenberg block for the withdrawal link, fully supported in block themes (align, color, typography).
+* Dashboard widget with counters, pending requests and monthly basic stats.
 * Custom WooCommerce order status "Withdrawal requested" with automatic transition on acceptance.
 * Urgency indicators in the request list (days remaining, expired).
+* PDF download of the request with the SHA-256 receipt hash printed on it, reusing the same standalone-print infrastructure as the Annex I.B view.
 * Signed token in the email link so guest customers can check status without logging in.
+* Rate limiting on the public form to prevent abuse.
 * Optional IBAN field to speed up manual refunds.
-* Dashboard widget with counters and pending requests.
-* CSV export of withdrawal requests for audit and accounting.
-* PDF download of the request with the receipt hash printed on it.
 * HTML email templates that inherit the WooCommerce email theme.
 * Optional modal display mode for the shortcode.
-* Visible audit log on each request.
+* Visible audit log on each request detail screen (status transitions, admin comments, email-delivery timestamps).
+* Optional opt-in auto-injection of the withdrawal link in `wp_footer`.
+* Two-step confirmation flow (Germany-style intermediate review page) once the Spanish transposition of Directive 2023/2673 publishes its sanctioning regime.
 
 == Privacy ==
 
@@ -99,12 +133,38 @@ Yes, when WooCommerce is active. If the order is older than the configured windo
 
 = How do I mark products that are excluded from the right of withdrawal (Article 16)? =
 
-You have two options, which can be combined:
+The plugin uses a single **Withdrawal status** dropdown set per category and per product.
 
-1. **By category**: from **WooCommerce → EU Withdrawal → Article 16 exclusions** pick the WooCommerce categories whose products fall under one of the Article 16 exceptions (custom-made, perishable, sealed digital content opened by the consumer, hygiene-sealed items, etc.).
-2. **By product**: when editing a product, tick the **Excluded from right of withdrawal** checkbox under the General tab.
+1. **By category**: go to **Products → Categories**, edit the category and pick a "Withdrawal status" — for example *Other Article 16 exception* for perishable or custom-made goods, or *Digital content (Art. 16(m))* for sealed digital content. Every product in that category (and its descendant categories) will inherit the status automatically.
+2. **By product**: edit the product, scroll to the General tab and pick the "Withdrawal status" there. By default it is set to *— Inherit from category*; pick any other option (including *Standard*) to override the inheritance for that product only.
+
+The four possible statuses are:
+
+* **Standard** — withdrawal applies normally (default).
+* **Digital content (Art. 16(m))** — product is excluded from the withdrawal right, and a mandatory consent checkbox is shown at the WooCommerce checkout for any cart containing the product.
+* **Service started early (Art. 14(4)(a))** — withdrawal still applies, and an optional consent checkbox is shown at checkout so the trader can charge a pro-rated amount if the customer withdraws after the service has started.
+* **Other Article 16 exception** — product is excluded (perishable, custom-made, hygiene-sealed, etc.), no checkout consent needed.
 
 When a withdrawal request lands on an order containing excluded items, the plugin flags it in the admin notification email and on the request detail screen. The request is **never auto-rejected**, because a partial withdrawal over the non-excluded items in the same order can still be valid. The admin reviews and decides.
+
+If the **Excluded products notice** is enabled (default: yes), a configurable notice will also appear on the single product page between price and add-to-cart button so the consumer reads it before purchasing.
+
+**Upgrading from earlier versions:** any category that was previously listed in the retired "Excluded categories" picker is migrated automatically to the new per-category dropdown (with status *Other Article 16 exception*) on the next admin request. No configuration is lost.
+
+= How do the checkout consent checkboxes work (Art. 16(m) and Art. 14(4)(a))? =
+
+From version 1.5.0 the plugin can inject two consent checkboxes at the WooCommerce checkout when the cart contains products flagged for them:
+
+* **Type A (mandatory, Art. 16(m))**: digital content. The customer must accept it to complete the order; without acceptance recorded, the customer keeps the 14-day withdrawal right even after accessing the content.
+* **Type B (optional, Art. 14(4)(a))**: services started within the 14-day window. If accepted, the trader may charge a pro-rated amount when the customer withdraws after the service has started. Without it, an early withdrawal forces a full refund.
+
+Each flag is set per product (General tab) or per category (Edit Category screen), with full subcategory inheritance — the same hierarchy used by the Article 16 exclusions module. The exact text shown to the customer, plus accepted/declined state, timestamp, IP and user agent, is persisted on the order so the trader has durable proof if the customer later contests the request. The metabox of each withdrawal request also surfaces these consents for the linked order.
+
+The two checkboxes can be enabled/disabled globally from **WooCommerce → EU Withdrawal → Checkout consent**, and their text is fully editable.
+
+= Does the plugin include the Annex I.B model withdrawal form required by Directive 2011/83/EU? =
+
+Yes, from version 1.5.0. The plugin renders the Annex I.B model form dynamically from the shop name, address (from WooCommerce when available) and notification email, with an optional trader phone configurable from settings. It appears as a collapsible block right below the public withdrawal form, with a printable view available from the same page. Providing this model is a pre-contractual information obligation under Art. 6(1)(h) of Directive 2011/83/EU — the online function added by Directive 2023/2673 complements but does not replace it.
 
 = What is the receipt verification code in the customer email? =
 
@@ -165,18 +225,38 @@ Actions:
 
 = Is this plugin enough to comply with EU Directive 2023/2673? =
 
-Yes. The plugin implements every functional requirement that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, deadline validation, Article 16 exclusions with subcategory inheritance and durable-medium proof of the request via the SHA-256 receipt hash. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration and full traceability. Member States can layer extra national requirements on top of the EU baseline — the strictest known so far (Germany) requires a two-step confirmation flow with an intermediate review page, which is not yet implemented because the Spanish transposition is still pending. A future release will adapt to the final Spanish Real Decreto once published.
+The plugin covers the functional requirements that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, deadline validation, Article 16 exclusions with subcategory inheritance, durable-medium proof via the SHA-256 receipt hash, the model form from Annex I.B of Directive 2011/83/EU and the double-consent checkboxes at checkout that enable the Art. 16(m) and Art. 14(4)(a) exceptions. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration, public notice on excluded products and full traceability. Member States can layer extra national requirements on top of the EU baseline — the strictest known so far (Germany) requires a two-step confirmation flow with an intermediate review page, which is not yet implemented because the Spanish transposition is still pending; a future release will adapt to the final Spanish Real Decreto once published. **Legal compliance ultimately depends on your business model, catalog and jurisdiction; the plugin provides the technical building blocks, not legal advice — consult a consumer-law specialist for your specific case.**
 
 == Screenshots ==
 
 1. Public withdrawal form with all required fields.
 2. Withdrawal log inside the WordPress admin.
-3. Per-request detail screen with status management.
+3. Per-request detail screen with status management, including the captured checkout consents (text, accepted/declined, timestamp, IP, user agent).
 4. WooCommerce My Account integration with per-order Withdraw button.
-5. EU Withdrawal Settings Page (WooCommece active)
-6. EU Withdrawal Settings Page (Standalone)
+5. EU Withdrawal Settings Page (WooCommerce active), with the Checkout consent, Annex I.B model and Excluded products notice sections.
+6. EU Withdrawal Settings Page (Standalone).
+7. Per-product "Withdrawal status" dropdown in the WooCommerce product editor (General tab), with the inheritance notice when the value is pulled from the product's category.
+8. Per-category "Withdrawal status" dropdown in Products → Categories edit screen.
+9. Excluded products notice rendered on the public single product page (between price and add-to-cart button).
+10. Mandatory digital-content consent (Art. 16(m)) shown at the WooCommerce checkout.
+11. Optional service-start consent (Art. 14(4)(a)) shown at the WooCommerce checkout.
+12. Annex I.B model withdrawal form rendered as a collapsible block below the public withdrawal form, with a printable view link.
 
 == Changelog ==
+
+= 1.5.0 =
+* New: **Checkout consent (Art. 16(m), digital content)** — mandatory checkbox injected at the WooCommerce checkout for any cart containing a product flagged as digital content. The text shown to the customer is editable from settings and persisted on the order together with timestamp, IP and user agent so the trader can prove informed consent in case of dispute.
+* New: **Checkout consent (Art. 14(4)(a), service started early)** — optional checkbox that records the customer's express request to start a continuing service within the 14-day window, enabling pro-rated billing if they later withdraw. Same persistence model as the digital-content consent.
+* New: **"Withdrawal status" dropdown per product and per category** (Products → Categories edit screen, and General tab of the product editor). One single field with four explicit options — Standard, Digital content (Art. 16(m)), Service started early (Art. 14(4)(a)), Other Article 16 exception — controls both the Article 16 exclusion flag and the matching checkout consent in one place, with full inheritance from category to products. Existing configurations are migrated automatically on upgrade — no manual reconfiguration needed.
+* New: **Annex I.B model withdrawal form** generated dynamically from the shop name, address and notification email (with an optional trader phone in settings). Rendered as a collapsible block below the public withdrawal form, with a printable view available. Meets the pre-contractual information obligation of Art. 6(1)(h) of Directive 2011/83/EU.
+* New: **Public excluded-product notice** — when a product is flagged as excluded (directly or by category inheritance), a configurable notice is rendered between price and add-to-cart on the single product page so the consumer reads it before purchase. Two separate title+body pairs are editable from settings — one for Article 16(m) digital content, one for the other Article 16 exceptions — with a `{withdrawal_page_link}` placeholder to link the full withdrawal policy.
+* New: `[ayudawp_withdrawal_link]` shortcode to surface the withdrawal page link in widget areas, footers, template parts or any shortcode-aware spot — helps meet the "clearly identifiable" requirement of Article 11a of Directive 2023/2673 without forcing a specific footer layout. Supports `text` and `class` attributes.
+* New: **Checkout consents** sub-section in the request detail metabox, showing the consent text exactly as accepted by the customer plus timestamp, IP and user agent — durable proof if the request is later contested.
+* New: **Legal disclaimer block** in the settings page right before the Save button clarifying that the plugin provides optional technical tools and does not guarantee legal compliance, recommending consultation with a consumer-law specialist.
+* New: every setting description starts with a uniform Mandatory / Recommended / Optional tag so the merchant can scan the form quickly.
+* New: action hook `ayudawp_euw_after_form` exposed at the end of the public form for third parties to inject content below the form without coupling modules.
+* New: HPOS-safe persistence of the new checkout consent meta via `WC_Order::update_meta_data()` and `WC_Order::save()`.
+* New: every public-facing link rendered by the plugin carries `rel="noopener nofollow"` to keep the site's link equity contained.
 
 = 1.4.1 =
 * Fix: removed `Requires Plugins: woocommerce` from the plugin header. The plugin has always been designed to run as a standalone tool (its own top-level **Withdrawals** menu and **Settings** submenu activate automatically when WooCommerce is not present), but the header was blocking activation on sites without WooCommerce. Stores that don't use WooCommerce can now use the public form, shortcode, request log, email notifications, SHA-256 receipt hash and native GDPR integration as a standalone solution. WooCommerce-specific features (order validation, My Account endpoint, transactional email injection, order notes, Article 16 exclusions) still light up automatically when WooCommerce is active.
@@ -190,8 +270,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 1.4.1 =
-Fixes a header that blocked activation on sites without WooCommerce. The plugin now runs as standalone with its own admin menu — WooCommerce features (My Account endpoint, order validation, exclusions, email injection) still activate automatically when WC is present.
+= 1.5.0 =
+Adds checkout consent checkboxes for Art. 16(m) (digital content) and 14(4)(a) (services started early), with per-order proof. Includes Annex I.B model form, public notice on excluded products and the [ayudawp_withdrawal_link] shortcode. Review the new settings sections before going live.
 
 == Support ==
 

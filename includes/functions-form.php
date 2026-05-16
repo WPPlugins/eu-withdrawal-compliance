@@ -138,7 +138,7 @@ function ayudawp_euw_render_form( $atts = array() ) {
 							printf(
 								wp_kses(
 									/* translators: %s: privacy policy URL. */
-									__( 'I have read and accept the <a href="%s" target="_blank" rel="noopener">privacy policy</a>.', 'eu-withdrawal-compliance' ),
+									__( 'I have read and accept the <a href="%s" target="_blank" rel="noopener nofollow">privacy policy</a>.', 'eu-withdrawal-compliance' ),
 									array(
 										'a' => array(
 											'href'   => array(),
@@ -161,6 +161,17 @@ function ayudawp_euw_render_form( $atts = array() ) {
 				<button type="submit" class="ayudawp-euw-button"><?php esc_html_e( 'Exercise withdrawal right', 'eu-withdrawal-compliance' ); ?></button>
 			</div>
 		</form>
+
+		<?php
+		/**
+		 * Fires inside the withdrawal-form wrapper, right after the form.
+		 *
+		 * Used by the Annex I.B module to render the collapsible model
+		 * withdrawal form. Hook with a higher priority to inject content
+		 * below the form without coupling either module to the other.
+		 */
+		do_action( 'ayudawp_euw_after_form' );
+		?>
 	</div>
 	<?php
 }
