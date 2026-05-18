@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -244,6 +244,11 @@ The plugin covers the functional requirements that Directive 2023/2673 imposes E
 
 == Changelog ==
 
+= 1.6.1 =
+* Improved: the default text of the "Other Article 16 exception" excluded-product notice now lists dated accommodation and rentals among the examples, alongside perishable, custom-made and hygiene-sealed items. Makes the notice immediately recognisable to hotels, vacation rentals, car-rental shops and any other Art. 16(l) merchant without forcing them to rewrite the text from Settings.
+* Improved: the sample template of the auto-generated "Right of withdrawal" page now ships with separate sections for each exception type the plugin covers — digital content (Art. 16(m)), services started early (Art. 14(4)(a)), custom-made / perishable / hygiene-sealed (Art. 16(a)(c)(d)(e)) and dated accommodation, rentals, catering or leisure (Art. 16(l)). A non-technical merchant can simply delete the sections that don't apply and keep legally-correct copy for the rest. Existing withdrawal pages are not modified — only fresh activations see the new template.
+* Improved: the public withdrawal form no longer forces horizontal centring of its wrapper, so it now flows with the rest of the page content (left-aligned in LTR locales) instead of always sitting visually centred. The form keeps its 640px max-width for readability.
+
 = 1.6.0 =
 * Improved: the plugin admin menu is now consistent regardless of WooCommerce being active or not. Both the request log and the settings page always live under a top-level **Withdrawals** menu (with a **Settings** submenu). The previous behaviour nested everything under **WooCommerce → EU Withdrawal** when WC was active, which made the plugin harder to find for new admins and inconsistent across installs.
 * Fix: the three editors of the "Excluded products notice" section in **Withdrawals → Settings** now show a clear "WooCommerce is not active…" message when WC is not installed, matching the rest of the WooCommerce-dependent fields. Before, two of them rendered empty under their labels.
@@ -252,8 +257,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 1.6.0 =
-Admin menu unified: the plugin now always lives at the top-level **Withdrawals** menu (with a **Settings** submenu), with or without WooCommerce. If you used to open it from WooCommerce → EU Withdrawal, look at Withdrawals → Settings now.
+= 1.6.1 =
+Sample "Right of withdrawal" page now ships with per-exception sections (only for fresh activations — existing pages preserved). Excluded-product notice default mentions dated accommodation and rentals. Form no longer auto-centres.
 
 == Support ==
 

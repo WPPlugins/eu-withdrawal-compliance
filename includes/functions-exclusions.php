@@ -570,7 +570,7 @@ function ayudawp_euw_excluded_notice_defaults() {
 		),
 		'art16_other'    => array(
 			'title' => __( 'Excluded from the right of withdrawal', 'eu-withdrawal-compliance' ),
-			'body'  => __( 'This product is excluded from the EU right of withdrawal under one of the exceptions in Article 16 of Directive 2011/83/EU (custom-made, perishable, sealed for hygiene reasons, etc.). Please check the conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
+			'body'  => __( 'This product is excluded from the EU right of withdrawal under one of the exceptions in Article 16 of Directive 2011/83/EU (perishable, custom-made, hygiene-sealed, dated accommodation or rentals, etc.). Please check the conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
 		),
 	);
 }

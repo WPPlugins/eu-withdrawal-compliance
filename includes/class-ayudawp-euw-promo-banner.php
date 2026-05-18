@@ -193,6 +193,12 @@ class Ayudawp_Euw_Promo_Banner {
 				'description' => __( 'Put your WordPress on a diet. Disable unnecessary default features to improve performance and reduce bloat.', 'eu-withdrawal-compliance' ),
 				'button'      => __( 'Install DietPress', 'eu-withdrawal-compliance' ),
 			),
+			'terms-conditions-consent-log'                             => array(
+				'icon'        => 'dashicons-yes-alt',
+				'title'       => __( 'Tamper-evident consent log', 'eu-withdrawal-compliance' ),
+				'description' => __( 'GDPR art. 7.1 audit trail for any acceptance checkbox: WooCommerce checkout, CF7, WPForms, comments and shortcode. Timestamp, IP, version and SHA-256 sealed text.', 'eu-withdrawal-compliance' ),
+				'button'      => __( 'Install Consent Log', 'eu-withdrawal-compliance' ),
+			),
 		);
 	}
 

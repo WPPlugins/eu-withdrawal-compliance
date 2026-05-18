@@ -3,7 +3,7 @@
  * Plugin Name:       EU Withdrawal Compliance
  * Plugin URI:        https://servicios.ayudawp.com
  * Description:       Free, complete EU Directive 2023/2673 toolkit: withdrawal button, checkout consents (Art. 16(m) & 14(4)(a)), Annex I.B model form, Article 16 exclusions, SHA-256 proof, native GDPR integration. Standalone or with WooCommerce.
- * Version:           1.6.0
+ * Version:           1.6.1
  * Requires at least: 6.0
  * Tested up to:      7.0
  * Requires PHP:      7.4
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_EUW_VERSION', '1.6.0' );
+define( 'AYUDAWP_EUW_VERSION', '1.6.1' );
 define( 'AYUDAWP_EUW_FILE', __FILE__ );
 define( 'AYUDAWP_EUW_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_EUW_URL', plugin_dir_url( __FILE__ ) );
@@ -75,22 +75,49 @@ function ayudawp_euw_activate() {
 
 	if ( ! $page_id || ! get_post( $page_id ) ) {
 
-		$intro       = __( '[Sample template — review with a legal advisor before publishing.]', 'eu-withdrawal-compliance' );
-		$paragraph_1 = __( 'You have a 14-day withdrawal period from the moment you receive your order to cancel your purchase, without giving any reason and without penalty, as established by EU Directive 2023/2673 and the consumer protection laws applicable in your country.', 'eu-withdrawal-compliance' );
-		$paragraph_2 = __( 'To exercise this right, fill in the form below. You will receive an automatic confirmation by email once your request is registered. The refund will be processed within the legal deadline that applies to your purchase.', 'eu-withdrawal-compliance' );
-		$paragraph_3 = __( 'Some products and services are excluded from the right of withdrawal (custom-made goods, perishables, sealed digital content downloaded with your express consent, hygiene-sealed items, etc.). Please review our terms and conditions for the full list of exceptions.', 'eu-withdrawal-compliance' );
+		$disclaimer = __( '[Sample template — review with a legal advisor before publishing. Delete the sections below that don\'t apply to your shop.]', 'eu-withdrawal-compliance' );
 
-		$content = sprintf(
-			"<!-- wp:paragraph -->\n<p><strong>%1\$s</strong></p>\n<!-- /wp:paragraph -->\n\n" .
-			"<!-- wp:paragraph -->\n<p>%2\$s</p>\n<!-- /wp:paragraph -->\n\n" .
-			"<!-- wp:paragraph -->\n<p>%3\$s</p>\n<!-- /wp:paragraph -->\n\n" .
-			"<!-- wp:paragraph -->\n<p>%4\$s</p>\n<!-- /wp:paragraph -->\n\n" .
+		$h2_right = __( 'Your 14-day right of withdrawal', 'eu-withdrawal-compliance' );
+		$p_right  = __( 'You have a 14-day withdrawal period from the moment you receive your order to cancel your purchase, without giving any reason and without penalty, as established by EU Directive 2023/2673 and the consumer protection laws applicable in your country.', 'eu-withdrawal-compliance' );
+
+		$h2_how = __( 'How to exercise it', 'eu-withdrawal-compliance' );
+		$p_how  = __( 'Fill in the form below. You will receive an automatic confirmation by email once your request is registered. The refund will be processed within the legal deadline that applies to your purchase.', 'eu-withdrawal-compliance' );
+
+		$h2_excl = __( 'When the right of withdrawal does not apply', 'eu-withdrawal-compliance' );
+		$p_excl  = __( 'EU Directive 2011/83/EU lists several categories of goods and services excluded from the 14-day right of withdrawal. The sections below cover the cases that may apply to this shop — remove the ones you do not sell.', 'eu-withdrawal-compliance' );
+
+		$h3_digital = __( 'Digital content downloaded with your express consent', 'eu-withdrawal-compliance' );
+		$p_digital  = __( 'When you purchase digital content (downloadable files, streamed videos, online courses with immediate access, software licences, etc.) and expressly request its immediate supply, acknowledging that you lose the withdrawal right by doing so, the 14-day withdrawal period no longer applies — Art. 16(m) of Directive 2011/83/EU. The express consent is collected at checkout.', 'eu-withdrawal-compliance' );
+
+		$h3_service = __( 'Services started during the withdrawal period at your request', 'eu-withdrawal-compliance' );
+		$p_service  = __( 'When you ask us to start providing a service before the 14-day withdrawal period has expired, you may still withdraw, but you owe us a pro-rated amount for the work already performed — Art. 14(4)(a) of Directive 2011/83/EU. Your express request is collected at checkout.', 'eu-withdrawal-compliance' );
+
+		$h3_goods = __( 'Custom-made, perishable or hygiene-sealed items', 'eu-withdrawal-compliance' );
+		$p_goods  = __( 'Items made to your specifications or clearly personalised, goods likely to deteriorate or expire rapidly (perishables), and items sealed for hygiene or health protection and unsealed after delivery are excluded from the right of withdrawal — Art. 16(a), (c), (d), (e) of Directive 2011/83/EU.', 'eu-withdrawal-compliance' );
+
+		$h3_dated = __( 'Dated accommodation, rentals, catering or leisure services', 'eu-withdrawal-compliance' );
+		$p_dated  = __( 'Services tied to a specific date or period of performance — accommodation other than for residential purpose (hotels, vacation rentals), vehicle rental, transport of goods, catering and leisure services such as event tickets — are excluded from the right of withdrawal — Art. 16(l) of Directive 2011/83/EU.', 'eu-withdrawal-compliance' );
+
+		$blocks = array(
+			sprintf( "<!-- wp:paragraph -->\n<p><strong>%s</strong></p>\n<!-- /wp:paragraph -->", esc_html( $disclaimer ) ),
+			sprintf( "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">%s</h2>\n<!-- /wp:heading -->", esc_html( $h2_right ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_right ) ),
+			sprintf( "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">%s</h2>\n<!-- /wp:heading -->", esc_html( $h2_how ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_how ) ),
+			sprintf( "<!-- wp:heading -->\n<h2 class=\"wp-block-heading\">%s</h2>\n<!-- /wp:heading -->", esc_html( $h2_excl ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_excl ) ),
+			sprintf( "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">%s</h3>\n<!-- /wp:heading -->", esc_html( $h3_digital ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_digital ) ),
+			sprintf( "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">%s</h3>\n<!-- /wp:heading -->", esc_html( $h3_service ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_service ) ),
+			sprintf( "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">%s</h3>\n<!-- /wp:heading -->", esc_html( $h3_goods ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_goods ) ),
+			sprintf( "<!-- wp:heading {\"level\":3} -->\n<h3 class=\"wp-block-heading\">%s</h3>\n<!-- /wp:heading -->", esc_html( $h3_dated ) ),
+			sprintf( "<!-- wp:paragraph -->\n<p>%s</p>\n<!-- /wp:paragraph -->", esc_html( $p_dated ) ),
 			'<!-- wp:shortcode -->[ayudawp_withdrawal_form]<!-- /wp:shortcode -->',
-			esc_html( $intro ),
-			esc_html( $paragraph_1 ),
-			esc_html( $paragraph_2 ),
-			esc_html( $paragraph_3 )
 		);
+
+		$content = implode( "\n\n", $blocks );
 
 		$new_page_id = wp_insert_post(
 			array(
