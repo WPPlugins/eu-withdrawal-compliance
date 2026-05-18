@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * customer.
  *
  * The native "Edit" bulk action is also removed because the inline editor
- * shown by WordPress on a CPT nested under the WooCommerce menu surfaces
- * order-related fields that do not apply to withdrawal requests.
+ * shown by WordPress on this CPT surfaces fields that do not apply to
+ * withdrawal requests.
  *
  * @param array $actions Existing bulk actions.
  * @return array

@@ -10,24 +10,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Add the settings page.
+ * Add the settings page as a submenu of the withdrawal CPT top-level menu.
  *
- * When WooCommerce is active the page is nested under the WooCommerce menu
- * with the label "EU Withdrawal". Otherwise it sits under the CPT menu.
+ * The plugin always exposes a top-level "Withdrawals" menu (registered by
+ * the CPT itself) and hangs the settings page below it. The same menu
+ * layout is used whether WooCommerce is active or not so admins always
+ * find the plugin in the same place.
  */
 function ayudawp_euw_register_settings_page() {
 
-	$has_wc = class_exists( 'WooCommerce' );
-
-	$parent_slug = $has_wc ? 'woocommerce' : 'edit.php?post_type=ayudawp_withdrawal';
-	$menu_label  = $has_wc
-		? __( 'EU Withdrawal', 'eu-withdrawal-compliance' )
-		: __( 'Settings', 'eu-withdrawal-compliance' );
-
 	add_submenu_page(
-		$parent_slug,
+		'edit.php?post_type=ayudawp_withdrawal',
 		__( 'EU Withdrawal settings', 'eu-withdrawal-compliance' ),
-		$menu_label,
+		__( 'Settings', 'eu-withdrawal-compliance' ),
 		'manage_options',
 		'ayudawp-euw-settings',
 		'ayudawp_euw_settings_page_html'
@@ -850,6 +845,7 @@ function ayudawp_euw_field_excluded_notice_enabled_callback() {
 function ayudawp_euw_render_excluded_notice_status_editor( $status ) {
 
 	if ( ! class_exists( 'WooCommerce' ) ) {
+		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so there are no product pages where the notice could be rendered.', 'eu-withdrawal-compliance' ) . '</p>';
 		return;
 	}
 

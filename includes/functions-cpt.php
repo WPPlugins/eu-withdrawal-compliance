@@ -35,16 +35,12 @@ function ayudawp_euw_register_cpt() {
 		'items_list'            => __( 'Withdrawals list', 'eu-withdrawal-compliance' ),
 	);
 
-	// When WooCommerce is active, nest the CPT under the WooCommerce menu so
-	// withdrawal requests live next to orders. Otherwise expose a top-level menu.
-	$show_in_menu = class_exists( 'WooCommerce' ) ? 'woocommerce' : true;
-
 	$args = array(
 		'labels'             => $labels,
 		'public'             => false,
 		'publicly_queryable' => false,
 		'show_ui'            => true,
-		'show_in_menu'       => $show_in_menu,
+		'show_in_menu'       => true,
 		'show_in_rest'       => false,
 		'query_var'          => false,
 		'rewrite'            => false,
