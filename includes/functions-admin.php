@@ -12,3 +12,4 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once AYUDAWP_EUW_DIR . 'includes/admin/columns.php';
 require_once AYUDAWP_EUW_DIR . 'includes/admin/metaboxes.php';
 require_once AYUDAWP_EUW_DIR . 'includes/admin/bulk-actions.php';
+require_once AYUDAWP_EUW_DIR . 'includes/admin/export.php';

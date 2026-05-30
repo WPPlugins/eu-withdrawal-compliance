@@ -10,15 +10,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Send confirmation email to the customer.
+ * Send the acknowledgement of receipt to the customer.
+ *
+ * This email is the durable-medium acknowledgement required by Article 11a(4)
+ * of Directive 2011/83/EU: it reproduces the content of the declaration and
+ * the date and time of its submission, and carries the verifiable SHA-256
+ * receipt hash. The return value mirrors wp_mail() so the caller can record
+ * whether the acknowledgement was accepted for delivery (burden of proof).
  *
  * @param string $email        Customer email.
  * @param string $name         Customer name.
  * @param string $order        Order reference.
  * @param string $scope        Withdrawal scope.
  * @param string $receipt_hash Optional SHA-256 receipt hash to include as proof.
+ * @param string $submitted_at Optional GMT timestamp (Y-m-d H:i:s) of submission.
+ * @param string $details      Optional free-text details of the declaration.
+ * @param string $date         Optional order date as provided by the customer.
+ * @return bool Whether the email was accepted for delivery.
  */
-function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receipt_hash = '' ) {
+function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receipt_hash = '', $submitted_at = '', $details = '', $date = '' ) {
 
 	$site_name = get_bloginfo( 'name' );
 
@@ -39,13 +49,29 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
 			$name
 		),
 		'',
-		__( 'We have received your withdrawal request with the following details:', 'eu-withdrawal-compliance' ),
+		__( 'We have received and registered your withdrawal request. This message is your acknowledgement of receipt on a durable medium, as required by EU consumer law. Please keep it as proof.', 'eu-withdrawal-compliance' ),
 		'',
-		sprintf( '%s: %s', __( 'Order', 'eu-withdrawal-compliance' ), $order ),
-		sprintf( '%s: %s', __( 'Scope', 'eu-withdrawal-compliance' ), $scope_label ),
-		'',
-		__( 'We will review the request and confirm next steps within 24 hours. If you do not hear from us, please reply to this email.', 'eu-withdrawal-compliance' ),
+		__( 'Content of your declaration:', 'eu-withdrawal-compliance' ),
+		sprintf( '- %s: %s', __( 'Name', 'eu-withdrawal-compliance' ), $name ),
+		sprintf( '- %s: %s', __( 'Order', 'eu-withdrawal-compliance' ), $order ),
 	);
+
+	if ( '' !== $date ) {
+		$lines[] = sprintf( '- %s: %s', __( 'Order date', 'eu-withdrawal-compliance' ), $date );
+	}
+
+	$lines[] = sprintf( '- %s: %s', __( 'Scope', 'eu-withdrawal-compliance' ), $scope_label );
+
+	if ( '' !== $details ) {
+		$lines[] = sprintf( '- %s: %s', __( 'Affected products / additional information', 'eu-withdrawal-compliance' ), $details );
+	}
+
+	$submitted_display = ayudawp_euw_format_datetime( $submitted_at );
+
+	if ( '' !== $submitted_display ) {
+		$lines[] = '';
+		$lines[] = sprintf( '%s: %s', __( 'Date and time of submission', 'eu-withdrawal-compliance' ), $submitted_display );
+	}
 
 	if ( '' !== $receipt_hash ) {
 		$lines[] = '';
@@ -54,6 +80,8 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
 		$lines[] = $receipt_hash;
 	}
 
+	$lines[] = '';
+	$lines[] = __( 'We will review the request and confirm next steps within 24 hours. If you do not hear from us, please reply to this email.', 'eu-withdrawal-compliance' );
 	$lines[] = '';
 	$lines[] = sprintf(
 		/* translators: %s: site name. */
@@ -65,7 +93,7 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
 
 	$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
 
-	wp_mail( $email, $subject, $message, $headers );
+	return wp_mail( $email, $subject, $message, $headers );
 }
 
 /**

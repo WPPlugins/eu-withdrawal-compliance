@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.6.1
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,8 @@ From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in 
 
 = Only this plugin in the directory ships, all of it, for free =
 
-* **Verifiable SHA-256 receipt hash** sent to the customer in the confirmation email as tamper-evident durable-medium proof of the request — recomputable from the stored fields if a dispute arises.
+* **Two-step confirmation function (Art. 11a(3))** — the EU-wide baseline of the online withdrawal right. The public form leads to a review screen with a read-only summary and a dedicated "Confirm withdrawal" button; the request is registered only when that button is pressed, preventing the unintended exercise of the right. Held server-side between the two steps in a single-use token, so it works even without JavaScript.
+* **Complete durable-medium acknowledgement of receipt (Art. 11a(4))**: the confirmation email reproduces the full content of the declaration (name, order, order date, scope, affected products) and the exact date and time of submission, carrying a **verifiable SHA-256 receipt hash** as tamper-evident proof — recomputable from the stored fields if a dispute arises.
 * **Annex I.B model withdrawal form** (Directive 2011/83/EU) generated dynamically from your shop data, rendered as a collapsible block below the public form, with a printable view on the same URL. Meets the pre-contractual information obligation of Art. 6(1)(h).
 * **Double-consent checkboxes at the WooCommerce checkout** for the two consents the directive expects to apply specific exceptions:
   * Mandatory consent for digital content (Art. 16(m)) — blocks the place-order step until accepted.
@@ -51,9 +52,11 @@ From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in 
 = Admin tooling =
 
 * **Full request log** as a private custom post type with status lifecycle (pending → accepted → rejected → completed), customer details, scope (full / partial), IP, user agent and UTC submission timestamp for legal traceability.
+* **CSV export of the request log** for accounting and consumer-protection audits: an "Export to CSV" bulk action on the listing plus a filtered export by status and date range under **Withdrawals → Export withdrawals**. Columns include submission and resolution timestamps, scope, status, acknowledgement-delivery flag, receipt hash and excluded items, with cells escaped against CSV/formula injection.
+* **Audit trail per request**: resolution timestamp recorded on every status change and a flag for whether the acknowledgement email was accepted for delivery (with its timestamp), both shown in the request detail and the CSV as burden-of-proof evidence.
 * **Bulk actions** to mark several requests as accepted, rejected or completed at once, with email notification on transition.
 * **Status metabox** with required comment when rejecting, optional comment when completing — comment forwarded to the customer email.
-* **Confirmation email to the customer** on submission (with the SHA-256 hash as proof) and a follow-up email on every status transition.
+* **Acknowledgement email to the customer** on confirmation: the Art. 11a(4) durable-medium receipt with the full declaration content, the date and time of submission and the SHA-256 hash as proof, plus a follow-up email on every status transition.
 * **Notification email to the shop admin** with reply-to set to the customer, sanitized against header injection.
 * **Captured checkout consents** surfaced in the request detail metabox: exact text, accepted/declined state, timestamp, IP, user agent — durable proof on file.
 * **Consistent admin menu**: always a top-level **Withdrawals** menu with a **Settings** submenu, regardless of whether WooCommerce is active. Same path on every install.
@@ -64,7 +67,7 @@ From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in 
 
 * Conditional asset loading: CSS only loads on the withdrawal page, single-product pages that actually show the excluded notice, and plugin admin screens.
 * Translation-ready, bundled es_ES translation, follows WordPress Coding Standards, fully escaped output and sanitized input, capability checks and nonces on every admin action.
-* **6 documented filters and 2 actions** for developers and agencies to extend the plugin without forking.
+* **7 documented filters and 3 actions** for developers and agencies to extend the plugin without forking.
 * PHP 7.4+, WordPress 6.0+, WooCommerce 7.0+ (optional).
 
 == Why this plugin? ==
@@ -72,6 +75,7 @@ From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in 
 The EU directive becomes enforceable in every member state on June 19, 2026, so the WordPress.org directory is filling up with "withdrawal button" plugins. This one stands out for verifiable reasons:
 
 * **Fully free, no paid tier.** No premium add-on, no feature locked behind an upsell, no "Pro" version on the horizon. Everything documented on this page is what you get on install.
+* **Two-step "confirm withdrawal" function built in**, the EU-wide baseline of Article 11a(3): the public form shows a read-only review screen and registers the request only after explicit confirmation, fully server-side and working without JavaScript — where many "button-only" plugins register the request on the very first click.
 * **The only plugin in the directory** that issues a SHA-256 receipt hash as durable-medium proof of every withdrawal request, recoverable from the stored fields if a dispute later arises.
 * **The only plugin in the directory** that ships the **Annex I.B model withdrawal form** dynamically generated from the shop data, with a printable view — meeting the Art. 6(1)(h) information obligation that the new directive does *not* replace.
 * **The only plugin in the directory** that injects the **two consent checkboxes** (Art. 16(m) digital content and Art. 14(4)(a) service started early) at the WooCommerce checkout, with durable proof persisted on the order.
@@ -80,14 +84,13 @@ The EU directive becomes enforceable in every member state on June 19, 2026, so 
 * **Standalone or with WooCommerce.** Works without WooCommerce as a self-contained tool (form, shortcode, log, emails, SHA-256, GDPR, Annex I.B) and lights up store-specific features automatically when WooCommerce is detected.
 * **Compatible by default** with Sequential Order Numbers (free and Pro), Custom Order Numbers for WooCommerce (WPFactory) and YITH numbering schemes.
 * **Configurable from the settings UI**, without writing code: deadline basis (order date vs. completion date), grace days, eligible order statuses, withdrawal page, notification email, consent text per type, excluded-notice text per type, Annex I.B trader phone.
-* **Developer-friendly**: 6 documented filters + 2 actions so agencies can extend it without forking.
-* **Maintained by a Spanish WordPress trainer with 15+ years on the platform**: bundled es_ES translation, prompt replies on the WordPress.org support forum and an active roadmap of free improvements (CSV export, classic widget, Gutenberg block, dashboard widget, custom WC order status and more — all free).
+* **Developer-friendly**: 7 documented filters + 3 actions so agencies can extend it without forking.
+* **Maintained by a Spanish WordPress trainer with 15+ years on the platform**: bundled es_ES translation, prompt replies on the WordPress.org support forum and an active roadmap of free improvements (classic widget, Gutenberg block, dashboard widget, custom WC order status and more — all free).
 
 == Roadmap ==
 
 Planned for upcoming free versions:
 
-* **CSV export of withdrawal requests for audit and accounting** (top priority for v1.6.0).
 * **WooCommerce Checkout block support** for the Art. 16(m) and Art. 14(4)(a) consent checkboxes, using `woocommerce_register_additional_checkout_field()` so the consents work on stores that have already migrated from the classic `[woocommerce_checkout]` shortcode to the block.
 * Classic widget to surface the withdrawal link in themes with widget areas.
 * Gutenberg block for the withdrawal link, fully supported in block themes (align, color, typography).
@@ -102,7 +105,6 @@ Planned for upcoming free versions:
 * Optional modal display mode for the shortcode.
 * Visible audit log on each request detail screen (status transitions, admin comments, email-delivery timestamps).
 * Optional opt-in auto-injection of the withdrawal link in `wp_footer`.
-* Two-step confirmation flow (Germany-style intermediate review page) once the Spanish transposition of Directive 2023/2673 publishes its sanctioning regime.
 
 == Privacy ==
 
@@ -222,10 +224,11 @@ Actions:
 
 * `ayudawp_euw_after_submission` — fires after a withdrawal request has been processed. Arguments: CPT ID, submission data array.
 * `ayudawp_euw_after_status_change` — fires after a status change (individual or bulk). Arguments: CPT ID, new status, optional admin comment.
+* `ayudawp_euw_after_form` — fires inside the public form wrapper, right after the `</form>` tag, so modules can inject content below the form without coupling. No arguments. Used internally by the Annex I.B model form.
 
 = Is this plugin enough to comply with EU Directive 2023/2673? =
 
-The plugin covers the functional requirements that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, deadline validation, Article 16 exclusions with subcategory inheritance, durable-medium proof via the SHA-256 receipt hash, the model form from Annex I.B of Directive 2011/83/EU and the double-consent checkboxes at checkout that enable the Art. 16(m) and Art. 14(4)(a) exceptions. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration, public notice on excluded products and full traceability. Member States can layer extra national requirements on top of the EU baseline — the strictest known so far (Germany) requires a two-step confirmation flow with an intermediate review page, which is not yet implemented because the Spanish transposition is still pending; a future release will adapt to the final Spanish Real Decreto once published. **Legal compliance ultimately depends on your business model, catalog and jurisdiction; the plugin provides the technical building blocks, not legal advice — consult a consumer-law specialist for your specific case.**
+The plugin covers the functional requirements that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, deadline validation, Article 16 exclusions with subcategory inheritance, durable-medium proof via the SHA-256 receipt hash, the model form from Annex I.B of Directive 2011/83/EU and the double-consent checkboxes at checkout that enable the Art. 16(m) and Art. 14(4)(a) exceptions. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration, public notice on excluded products and full traceability. Member States can layer extra national requirements on top of the EU baseline — the two-step confirmation flow with an intermediate review page expected by the strictest member states (Germany, for example) ships since version 1.7.0; a future release will adapt to any further requirement in the final Spanish Real Decreto once it is published. **Legal compliance ultimately depends on your business model, catalog and jurisdiction; the plugin provides the technical building blocks, not legal advice — consult a consumer-law specialist for your specific case.**
 
 == Screenshots ==
 
@@ -241,24 +244,25 @@ The plugin covers the functional requirements that Directive 2023/2673 imposes E
 10. Mandatory digital-content consent (Art. 16(m)) shown at the WooCommerce checkout.
 11. Optional service-start consent (Art. 14(4)(a)) shown at the WooCommerce checkout.
 12. Annex I.B model withdrawal form rendered as a collapsible block below the public withdrawal form, with a printable view link.
+13. Two-step confirmation screen (Article 11a(3)): read-only summary of the declaration with the dedicated "Confirm withdrawal" button, shown before the request is registered.
+14. Export withdrawals page: filtered CSV export of the request log by status and date range for accounting and consumer-protection audits.
 
 == Changelog ==
 
-= 1.6.1 =
-* Improved: the default text of the "Other Article 16 exception" excluded-product notice now lists dated accommodation and rentals among the examples, alongside perishable, custom-made and hygiene-sealed items. Makes the notice immediately recognisable to hotels, vacation rentals, car-rental shops and any other Art. 16(l) merchant without forcing them to rewrite the text from Settings.
-* Improved: the sample template of the auto-generated "Right of withdrawal" page now ships with separate sections for each exception type the plugin covers — digital content (Art. 16(m)), services started early (Art. 14(4)(a)), custom-made / perishable / hygiene-sealed (Art. 16(a)(c)(d)(e)) and dated accommodation, rentals, catering or leisure (Art. 16(l)). A non-technical merchant can simply delete the sections that don't apply and keep legally-correct copy for the rest. Existing withdrawal pages are not modified — only fresh activations see the new template.
-* Improved: the public withdrawal form no longer forces horizontal centring of its wrapper, so it now flows with the rest of the page content (left-aligned in LTR locales) instead of always sitting visually centred. The form keeps its 640px max-width for readability.
-
-= 1.6.0 =
-* Improved: the plugin admin menu is now consistent regardless of WooCommerce being active or not. Both the request log and the settings page always live under a top-level **Withdrawals** menu (with a **Settings** submenu). The previous behaviour nested everything under **WooCommerce → EU Withdrawal** when WC was active, which made the plugin harder to find for new admins and inconsistent across installs.
-* Fix: the three editors of the "Excluded products notice" section in **Withdrawals → Settings** now show a clear "WooCommerce is not active…" message when WC is not installed, matching the rest of the WooCommerce-dependent fields. Before, two of them rendered empty under their labels.
+= 1.7.0 =
+* New: **Two-step confirmation function (Article 11a(3))**. The public form now shows a confirmation screen with a read-only summary and a dedicated "Confirm withdrawal" button; the request is only registered when that button is pressed, preventing the unintended exercise of the right. This is the EU-wide baseline of the online withdrawal function, not a national add-on. The declaration is held server-side between the two steps in a single-use 15-minute token, so what gets registered is exactly what was reviewed. Works without JavaScript.
+* New: **Complete acknowledgement of receipt (Article 11a(4))**. The confirmation email now reproduces the full content of the declaration (name, order, order date, scope, affected products) and the exact date and time of submission, alongside the verifiable SHA-256 hash — the durable-medium acknowledgement the directive requires.
+* New: **CSV export of the request log** — an "Export to CSV" bulk action plus a filtered export by status and date range under **Withdrawals → Export withdrawals**, with submission and resolution timestamps, scope, status, acknowledgement-delivery flag, receipt hash and excluded items. Useful for accounting and consumer-protection audits; cells are escaped against CSV/formula injection.
+* New: **Resolution timestamp** recorded on every status change and shown in the request detail and the CSV export, so the handling timeline is auditable from the request itself.
+* New: **Acknowledgement-delivery tracking** — whether the receipt email was accepted for delivery, with its timestamp, recorded on the request as burden-of-proof evidence.
+* Improved: access links now read "Withdraw from contract here" (transactional emails) and "Withdraw from contract" (My Account orders) to match Article 11a(1); the public form's email field clarifies that the acknowledgement is sent to that address.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/eu-withdrawal-compliance/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 1.6.1 =
-Sample "Right of withdrawal" page now ships with per-exception sections (only for fresh activations — existing pages preserved). Excluded-product notice default mentions dated accommodation and rentals. Form no longer auto-centres.
+= 1.7.0 =
+Adds the two-step "Confirm withdrawal" function and a complete durable-medium acknowledgement (full declaration content + date and time of submission) required by Article 11a of Directive 2023/2673, plus CSV export of the request log for audits.
 
 == Support ==
 

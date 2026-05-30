@@ -87,6 +87,14 @@
 	box-shadow: none;
 }
 
+/* Read-only fields (My Account button pre-fill: name, email, order, date come
+   from the customer's own order and are locked so they match what we validate). */
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field input[readonly] {
+	background: #f1f1f1;
+	color: #50575e;
+	cursor: not-allowed;
+}
+
 .ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-help {
 	display: block;
 	margin: 0.35rem 0 0;
@@ -139,7 +147,7 @@
 	padding: 0.75rem 1.75rem;
 	background: #2271b1;
 	color: #fff;
-	border: 0;
+	border: 1px solid transparent;
 	border-radius: 4px;
 	font-family: inherit;
 	font-size: 1rem;
@@ -156,6 +164,34 @@
 .ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-button:focus {
 	background: #135e96;
 	color: #fff;
+	border-color: #135e96;
+}
+
+/* Secondary button (e.g. "Edit data" on the confirmation screen): styled as a
+   real button so it reads as an action, but visually subordinate to the
+   primary "Confirm withdrawal" button next to it. */
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-button--secondary,
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-button--secondary:visited {
+	background: #fff;
+	color: #2271b1;
+	border-color: #2271b1;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-button--secondary:hover,
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-button--secondary:focus {
+	background: #f0f6fb;
+	color: #135e96;
+	border-color: #135e96;
+}
+
+/* Confirmation screen: lay the "Edit data" and "Confirm withdrawal" buttons
+   side by side, right-aligned like the single-button submit row. */
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-confirm-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.75rem;
 }
 
 /* --- Notices ------------------------------------------------------------- */

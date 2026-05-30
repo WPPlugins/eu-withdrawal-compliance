@@ -165,6 +165,25 @@ function ayudawp_euw_validate_wc_order( $order_ref, $email ) {
 		);
 	}
 
+	// The order status must be one of the configured eligible statuses — the
+	// same gate the My Account button and the email notice use. This keeps
+	// every entry point consistent: an order that doesn't qualify for the
+	// button can't slip a request through the public form either. When the
+	// admin has cleared the whitelist entirely we don't gate here (the feature
+	// is effectively disabled) rather than block every submission.
+	$allowed_statuses = ayudawp_euw_get_allowed_statuses( $order );
+
+	if ( ! empty( $allowed_statuses )
+		&& method_exists( $order, 'get_status' )
+		&& ! in_array( $order->get_status(), $allowed_statuses, true )
+	) {
+		return array(
+			'valid'    => false,
+			'error'    => 'status',
+			'order_id' => 0,
+		);
+	}
+
 	// Check the 14-day window. Basis (order date vs completion date) and grace
 	// days are configurable from the settings page.
 	$deadline = ayudawp_euw_get_order_deadline_timestamp( $order );
@@ -419,22 +438,83 @@ add_filter( 'woocommerce_account_menu_items', 'ayudawp_euw_add_account_menu_item
 /**
  * Render the form inside the My Account endpoint.
  *
+ * Two entry points land here:
+ *   - The per-order "Withdraw from contract" button, which carries a per-order
+ *     nonce (validated by ayudawp_euw_get_prefill_order_id). Only then do we
+ *     pull the real billing details from the order and lock them, so what the
+ *     customer submits always matches the order on file.
+ *   - A direct visit to the "Right of withdrawal" My Account menu item, which
+ *     has no nonce: we render a blank form with just the account email and
+ *     never expose order details to a plain endpoint visit.
+ *
  * ayudawp_euw_render_form() echoes the markup directly with per-token
  * esc_attr / esc_html / esc_url; no late wrapping is needed here.
  */
 function ayudawp_euw_account_endpoint_content() {
 
-	$user  = wp_get_current_user();
-	$email = $user && ! empty( $user->user_email ) ? $user->user_email : '';
+	$prefill_ref = ayudawp_euw_get_prefill_order_id();
+	$atts        = ( '' !== $prefill_ref ) ? ayudawp_euw_get_order_prefill( $prefill_ref ) : array();
 
-	ayudawp_euw_render_form(
-		array(
-			'email'    => $email,
-			'order_id' => ayudawp_euw_get_prefill_order_id(),
-		)
-	);
+	if ( empty( $atts ) ) {
+		$user = wp_get_current_user();
+		$atts = array(
+			'email' => ( $user && ! empty( $user->user_email ) ) ? $user->user_email : '',
+		);
+	}
+
+	ayudawp_euw_render_form( $atts );
 }
 add_action( 'woocommerce_account_withdrawal_endpoint', 'ayudawp_euw_account_endpoint_content' );
+
+/**
+ * Build the locked pre-fill set from a verified order reference in My Account.
+ *
+ * Called only after ayudawp_euw_get_prefill_order_id() has validated the
+ * per-order nonce, so we know the visit came from the plugin's own "Withdraw
+ * from contract" button. The order must belong to the logged-in customer; a
+ * customer must never see another customer's billing data. When the order can
+ * be resolved and is owned, name, billing email and order date are taken from
+ * it and locked; otherwise only the order reference is pre-filled.
+ *
+ * @param string $order_ref Verified order reference.
+ * @return array Prefill atts for ayudawp_euw_render_form().
+ */
+function ayudawp_euw_get_order_prefill( $order_ref ) {
+
+	// Without WooCommerce we can't resolve the order; pre-fill just the
+	// reference so the customer still has the number filled in.
+	if ( ! function_exists( 'wc_get_order' ) ) {
+		return array( 'order_id' => $order_ref );
+	}
+
+	$order = ayudawp_euw_resolve_wc_order( $order_ref );
+
+	if ( ! $order || ! method_exists( $order, 'get_customer_id' ) ) {
+		return array( 'order_id' => $order_ref );
+	}
+
+	// Defence in depth: the button only renders on the customer's own orders,
+	// but never pre-fill another account's details even if the link is shared.
+	if ( (int) $order->get_customer_id() !== get_current_user_id() ) {
+		return array( 'order_id' => $order_ref );
+	}
+
+	$name = method_exists( $order, 'get_formatted_billing_full_name' )
+		? trim( $order->get_formatted_billing_full_name() )
+		: '';
+
+	$date = ( method_exists( $order, 'get_date_created' ) && $order->get_date_created() )
+		? $order->get_date_created()->date( 'Y-m-d' )
+		: '';
+
+	return array(
+		'order_id' => $order_ref,
+		'email'    => method_exists( $order, 'get_billing_email' ) ? $order->get_billing_email() : '',
+		'name'     => $name,
+		'date'     => $date,
+		'lock'     => true,
+	);
+}
 
 /**
  * Add a "Withdraw" action button to each order in My Account orders list.
@@ -453,6 +533,24 @@ function ayudawp_euw_add_order_action( $actions, $order ) {
 		return $actions;
 	}
 
+	// If a request already exists for this order, don't offer the button again
+	// — except when the last one was rejected. A rejection is the only decision
+	// the customer may legitimately want to contest, and re-submitting the form
+	// is their only channel to do so, so we keep the button but relabel it.
+	$button_label = __( 'Withdraw from contract', 'eu-withdrawal-compliance' );
+	$existing     = ayudawp_euw_get_request_for_order( $order->get_id() );
+
+	if ( $existing ) {
+		$existing_status = get_post_meta( $existing, '_ayudawp_euw_status', true );
+		$existing_status = $existing_status ? $existing_status : 'pending';
+
+		if ( 'rejected' !== $existing_status ) {
+			return $actions;
+		}
+
+		$button_label = __( 'Contest the rejection', 'eu-withdrawal-compliance' );
+	}
+
 	$endpoint_url = wc_get_account_endpoint_url( 'withdrawal' );
 	$order_ref    = method_exists( $order, 'get_order_number' ) ? $order->get_order_number() : $order->get_id();
 	$endpoint_url = add_query_arg(
@@ -465,7 +563,7 @@ function ayudawp_euw_add_order_action( $actions, $order ) {
 
 	$actions['ayudawp_euw'] = array(
 		'url'  => $endpoint_url,
-		'name' => __( 'Withdraw', 'eu-withdrawal-compliance' ),
+		'name' => $button_label,
 	);
 
 	return $actions;
@@ -499,11 +597,26 @@ function ayudawp_euw_get_prefill_order_id() {
 }
 
 /**
- * Pre-fill the order ID on the shortcode-rendered form too.
+ * Pre-fill the order number on the shortcode-rendered form.
  *
- * The My Account endpoint reads the prefill directly; this filter mirrors
- * the same behaviour when the form is embedded via the shortcode on a
- * regular page.
+ * Two kinds of link land on a shortcode page:
+ *
+ *   1. The nonce-signed My Account "Withdraw from contract" link. We honour it
+ *      first via ayudawp_euw_get_prefill_order_id(), which validates the
+ *      per-order nonce. (The same nonce gates the locked personal-data pre-fill
+ *      on the My Account endpoint, handled separately in
+ *      ayudawp_euw_get_order_prefill(); this filter only ever sets order_id.)
+ *   2. The "Withdraw from contract here" link in the transactional emails,
+ *      which carries a bare ?order_id and no nonce. An email link cannot hold a
+ *      valid nonce — nonces are tied to a user session and expire within hours,
+ *      an email is neither bound to a session nor short-lived — so requiring one
+ *      here simply meant the email never pre-filled anything.
+ *
+ * Pre-filling only the order number is safe without a nonce: it is not secret
+ * (it is printed in the customer's own receipt), it lands in a plain editable
+ * text field, it triggers no state change, and the real gate runs on submit,
+ * where the order number and email are validated together against the database.
+ * Personal data is never pre-filled through this filter.
  *
  * @param array $atts Shortcode atts.
  * @return array
@@ -511,6 +624,11 @@ function ayudawp_euw_get_prefill_order_id() {
 function ayudawp_euw_prefill_from_query( $atts ) {
 
 	$order_id = ayudawp_euw_get_prefill_order_id();
+
+	// Fallback: accept a bare ?order_id (e.g. from the transactional email link).
+	if ( '' === $order_id && isset( $_GET['order_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- pre-fills a non-secret, editable field; the submission is validated server-side.
+		$order_id = sanitize_text_field( wp_unslash( $_GET['order_id'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
 
 	if ( '' !== $order_id ) {
 		$atts['order_id'] = $order_id;

@@ -31,6 +31,7 @@ function ayudawp_euw_bulk_actions( $actions ) {
 
 	$actions['ayudawp_euw_mark_accepted']  = __( 'Mark as accepted', 'eu-withdrawal-compliance' );
 	$actions['ayudawp_euw_mark_completed'] = __( 'Mark as completed', 'eu-withdrawal-compliance' );
+	$actions['ayudawp_euw_export_csv']     = __( 'Export to CSV', 'eu-withdrawal-compliance' );
 
 	return $actions;
 }
@@ -49,6 +50,41 @@ add_filter( 'bulk_actions-edit-ayudawp_withdrawal', 'ayudawp_euw_bulk_actions' )
  * @return string Redirect URL with feedback args.
  */
 function ayudawp_euw_handle_bulk_actions( $redirect_to, $action, $post_ids ) {
+
+	// Export is not a status change: stream the selected requests as a CSV and
+	// exit right here. We cannot hand off to admin-post.php by returning a
+	// redirect URL, because edit.php strips the `action` query arg from the
+	// bulk-action redirect target immediately after this filter runs — the
+	// browser would land on a blank admin-post.php with no action to dispatch.
+	// The bulk-action nonce was already verified by core (check_admin_referer
+	// 'bulk-posts') before this filter fires, and the capability is re-checked
+	// below. A hand-picked selection export never includes PII.
+	if ( 'ayudawp_euw_export_csv' === $action ) {
+
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return $redirect_to;
+		}
+
+		$ids = array_filter( array_map( 'absint', (array) $post_ids ) );
+
+		if ( empty( $ids ) ) {
+			return $redirect_to;
+		}
+
+		$posts = get_posts(
+			array(
+				'post_type'      => 'ayudawp_withdrawal',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'no_found_rows'  => true,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
+				'post__in'       => $ids,
+			)
+		);
+
+		ayudawp_euw_stream_csv( $posts );
+	}
 
 	$map = array(
 		'ayudawp_euw_mark_accepted'  => 'accepted',

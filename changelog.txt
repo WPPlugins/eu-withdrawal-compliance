@@ -1,4 +1,15 @@
-== Changelog ==
+EU Withdrawal Compliance — Full changelog
+
+For each release, see the entries below. The latest version is always at the top.
+The current release notes also live in readme.txt under "== Changelog ==".
+
+= 1.7.0 =
+* New: **Two-step confirmation flow (Article 11a(3) of Directive 2011/83/EU)**. The public form now leads to a confirmation screen showing a read-only summary of the declaration and a dedicated button labelled only "Confirm withdrawal"; the request is registered only when that button is pressed. This prevents the unintended exercise of the right and is the EU-wide baseline of the online withdrawal function, not a national add-on. Between the two steps the declaration is held server-side in a single-use, 15-minute token, so what gets registered is exactly what was reviewed. Works without JavaScript.
+* New: **Complete acknowledgement of receipt (Article 11a(4))**. The confirmation email now reproduces the full content of the declaration (name, order, order date, scope, affected products) and the exact date and time of submission, in addition to the verifiable SHA-256 hash — the durable-medium acknowledgement the directive requires, not just a verification code.
+* New: **CSV export of the request log**. "Export to CSV" bulk action on the Withdrawals listing, plus a filtered export (by status and date range) under **Withdrawals → Export withdrawals**. Columns include submission and resolution timestamps, scope, status, acknowledgement-delivery flag, receipt hash and excluded items. Useful for accounting and consumer-protection audits; cells are escaped against CSV/formula injection.
+* New: **Resolution timestamp** recorded on every status change and shown in the request detail and the CSV export, so the handling timeline is auditable from the request itself, not only from the WooCommerce order notes.
+* New: **Acknowledgement-delivery tracking** — whether the receipt email was accepted for delivery, with its timestamp, recorded on the request as burden-of-proof evidence.
+* Improved: access links now read "Withdraw from contract here" (transactional emails) and "Withdraw from contract" (My Account orders), matching the wording of Article 11a(1). The public form's email field clarifies that the acknowledgement is sent to that address.
 
 = 1.6.1 =
 * Improved: the default text of the "Other Article 16 exception" excluded-product notice now lists dated accommodation and rentals among the examples, alongside perishable, custom-made and hygiene-sealed items. The previous default only cited goods-side exceptions (custom-made, perishable, hygiene-sealed), which read incorrectly for hotels, vacation rentals, car-rental shops and any other Art. 16(l) merchant whose service has a specific date or period of performance. The new wording lets those merchants leave the notice at its default without having to rewrite it from Settings. Existing notices that were edited from Settings keep their stored value — only fresh installs and installs that never touched the default text see the new wording.

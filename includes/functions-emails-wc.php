@@ -88,7 +88,7 @@ function ayudawp_euw_inject_email_notice( $order, $sent_to_admin, $plain_text, $
 	<p><?php esc_html_e( 'You have 14 days from receipt to exercise your withdrawal right without giving any reason.', 'eu-withdrawal-compliance' ); ?></p>
 	<p>
 		<a href="<?php echo esc_url( $page_url ); ?>" rel="noopener nofollow" style="display: inline-block; padding: 10px 18px; background-color: #2271b1; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: 600;">
-			<?php esc_html_e( 'Exercise withdrawal right here', 'eu-withdrawal-compliance' ); ?>
+			<?php esc_html_e( 'Withdraw from contract here', 'eu-withdrawal-compliance' ); ?>
 		</a>
 	</p>
 	<?php

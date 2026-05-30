@@ -66,6 +66,10 @@ function ayudawp_euw_metabox_content( $post ) {
 			'label' => __( 'Submitted at (UTC)', 'eu-withdrawal-compliance' ),
 			'meta'  => '_ayudawp_euw_submitted_at',
 		),
+		'changed_at'   => array(
+			'label' => __( 'Status changed at (UTC)', 'eu-withdrawal-compliance' ),
+			'meta'  => '_ayudawp_euw_status_changed_at',
+		),
 		'receipt_hash' => array(
 			'label' => __( 'Receipt hash (SHA-256)', 'eu-withdrawal-compliance' ),
 			'meta'  => '_ayudawp_euw_receipt_hash',
@@ -89,6 +93,10 @@ function ayudawp_euw_metabox_content( $post ) {
 			$value = ( 'partial' === $value )
 				? __( 'Partial', 'eu-withdrawal-compliance' )
 				: __( 'Full', 'eu-withdrawal-compliance' );
+		}
+
+		if ( 'changed_at' === $key && '' === $value ) {
+			$value = '—';
 		}
 
 		printf(
@@ -359,6 +367,11 @@ add_action( 'admin_notices', 'ayudawp_euw_status_admin_notice' );
  * @param string $comment    Optional admin comment to forward to the customer.
  */
 function ayudawp_euw_handle_status_transition( $post_id, $new_status, $comment = '' ) {
+
+	// Record when the request was acted upon. This is only reached on a real
+	// transition (both the metabox and the bulk action guard against no-ops),
+	// so it doubles as the resolution timestamp once the status is final.
+	update_post_meta( $post_id, '_ayudawp_euw_status_changed_at', current_time( 'mysql', true ) );
 
 	$wc_order_id = absint( get_post_meta( $post_id, '_ayudawp_euw_wc_order_id', true ) );
 
