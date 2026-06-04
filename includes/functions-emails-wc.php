@@ -53,7 +53,7 @@ function ayudawp_euw_inject_email_notice( $order, $sent_to_admin, $plain_text, $
 		return;
 	}
 
-	// Order-level eligibility: configured statuses + deadline still open.
+	// Order-level eligibility: the configured order statuses.
 	if ( ! ayudawp_euw_should_show_withdrawal( $order ) ) {
 		return;
 	}

@@ -3,7 +3,7 @@
  * Plugin Name:       EU Withdrawal Compliance
  * Plugin URI:        https://servicios.ayudawp.com
  * Description:       Free, complete EU Directive 2023/2673 toolkit: withdrawal button, checkout consents (Art. 16(m) & 14(4)(a)), Annex I.B model form, Article 16 exclusions, SHA-256 proof, native GDPR integration. Standalone or with WooCommerce.
- * Version:           1.7.0
+ * Version:           1.8.0
  * Requires at least: 6.0
  * Tested up to:      7.0
  * Requires PHP:      7.4
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_EUW_VERSION', '1.7.0' );
+define( 'AYUDAWP_EUW_VERSION', '1.8.0' );
 define( 'AYUDAWP_EUW_FILE', __FILE__ );
 define( 'AYUDAWP_EUW_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_EUW_URL', plugin_dir_url( __FILE__ ) );
@@ -92,8 +92,8 @@ function ayudawp_euw_activate() {
 		$h3_service = __( 'Services started during the withdrawal period at your request', 'eu-withdrawal-compliance' );
 		$p_service  = __( 'When you ask us to start providing a service before the 14-day withdrawal period has expired, you may still withdraw, but you owe us a pro-rated amount for the work already performed — Art. 14(4)(a) of Directive 2011/83/EU. Your express request is collected at checkout.', 'eu-withdrawal-compliance' );
 
-		$h3_goods = __( 'Custom-made, perishable or hygiene-sealed items', 'eu-withdrawal-compliance' );
-		$p_goods  = __( 'Items made to your specifications or clearly personalised, goods likely to deteriorate or expire rapidly (perishables), and items sealed for hygiene or health protection and unsealed after delivery are excluded from the right of withdrawal — Art. 16(a), (c), (d), (e) of Directive 2011/83/EU.', 'eu-withdrawal-compliance' );
+		$h3_goods = __( 'Custom-made, perishable, hygiene-sealed or sealed media items', 'eu-withdrawal-compliance' );
+		$p_goods  = __( 'Items made to your specifications or clearly personalised, goods likely to deteriorate or expire rapidly (perishables), items sealed for hygiene or health protection and unsealed after delivery, and sealed audio, video or software recordings unsealed after delivery are excluded from the right of withdrawal — Art. 16(a), (c), (d), (e), (i) of Directive 2011/83/EU.', 'eu-withdrawal-compliance' );
 
 		$h3_dated = __( 'Dated accommodation, rentals, catering or leisure services', 'eu-withdrawal-compliance' );
 		$p_dated  = __( 'Services tied to a specific date or period of performance — accommodation other than for residential purpose (hotels, vacation rentals), vehicle rental, transport of goods, catering and leisure services such as event tickets — are excluded from the right of withdrawal — Art. 16(l) of Directive 2011/83/EU.', 'eu-withdrawal-compliance' );

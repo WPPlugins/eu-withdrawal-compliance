@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,10 +40,10 @@ From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in 
 
 = WooCommerce-specific pieces (auto-activated when WooCommerce is detected) =
 
-* **My Account → Right of withdrawal** endpoint with a per-order "Withdraw" button shown only while the configured deadline window is open, deep-linked to the form with the order pre-filled.
+* **My Account → Right of withdrawal** endpoint with a per-order "Withdraw" button shown while the order is in an eligible status, deep-linked to the form with the order pre-filled.
 * **Withdrawal notice injected into transactional emails** (processing, completed, customer invoice) with a direct link to the form pre-filled with the order number. Eligible order statuses configurable; admin emails never receive the notice.
-* **Automatic verification of the order/email pair** when WooCommerce is active, including the 14-day deadline check.
-* **Configurable deadline calculation**: choose order date vs. WooCommerce completion date as the start, plus optional grace days — all from the settings UI, no code.
+* **Automatic verification of the order/email pair** when WooCommerce is active: the request is matched to a real order and gated by the configured eligible statuses. The 14-day deadline is surfaced as an advisory flag for the admin, not an automatic rejection (the period legally runs from delivery, which the shop verifies).
+* **Configurable advisory deadline**: choose order date vs. WooCommerce completion date as the basis, plus optional grace days, for the deadline flag surfaced to the admin — all from the settings UI, no code.
 * **Order-number compatibility** with Sequential Order Numbers (free and Pro), Custom Order Numbers for WooCommerce (WPFactory) and YITH numbering schemes out of the box; a filter covers any other resolver.
 * **"Withdrawal" column** on the WooCommerce orders screen (legacy and HPOS) showing the status of any linked request, toggleable from Screen Options.
 * **Private order notes** added at every lifecycle step (request received, accepted, rejected, completed) including any admin comment.
@@ -131,7 +131,7 @@ You should add a section to your site's privacy policy describing this storage. 
 
 = Will the form check the 14-day deadline? =
 
-Yes, when WooCommerce is active. If the order is older than the configured window the plugin rejects the request with a clear message. You can configure the calculation basis (order date vs. completion date) and add extra grace days directly from **Withdrawals → Settings**. The legacy `ayudawp_euw_grace_days` and `ayudawp_euw_skip_deadline_check` filters still work for programmatic overrides.
+It does not auto-reject based on it. The 14-day withdrawal period legally runs from the moment the goods are delivered (or, for digital content, from the start of the download) — a date the shop cannot detect automatically — so rejecting a request on the order or completion date would risk turning away customers who are still within their legal window. Instead, the plugin **flags** requests that look past the approximate window in the admin notification email and lets you verify the real delivery date (for example from the carrier tracking) and decide. Eligibility for the form, the My Account button and the email notice is governed by the configured order statuses. You can still tune the advisory calculation (order date vs. completion date, plus grace days) under **Withdrawals → Settings**, and the `ayudawp_euw_grace_days` filter keeps working; the `ayudawp_euw_skip_deadline_check` filter no longer has any effect, since there is no longer a deadline gate to skip.
 
 = How do I mark products that are excluded from the right of withdrawal (Article 16)? =
 
@@ -145,7 +145,7 @@ The four possible statuses are:
 * **Standard** — withdrawal applies normally (default).
 * **Digital content (Art. 16(m))** — product is excluded from the withdrawal right, and a mandatory consent checkbox is shown at the WooCommerce checkout for any cart containing the product.
 * **Service started early (Art. 14(4)(a))** — withdrawal still applies, and an optional consent checkbox is shown at checkout so the trader can charge a pro-rated amount if the customer withdraws after the service has started.
-* **Other Article 16 exception** — product is excluded (perishable, custom-made, hygiene-sealed, etc.), no checkout consent needed.
+* **Other Article 16 exception** — product is excluded (perishable, custom-made, hygiene-sealed, sealed audio/video/software media unsealed after delivery, etc.), no checkout consent needed.
 
 When a withdrawal request lands on an order containing excluded items, the plugin flags it in the admin notification email and on the request detail screen. The request is **never auto-rejected**, because a partial withdrawal over the non-excluded items in the same order can still be valid. The admin reviews and decides.
 
@@ -182,7 +182,7 @@ Yes. The plugin declares HPOS compatibility on load.
 
 = Does the plugin work without WooCommerce? =
 
-Yes. The form, shortcode, withdrawal request log, email notifications, SHA-256 receipt hash and native GDPR integration all run as a standalone tool, with their own top-level **Withdrawals** menu in the admin and a **Settings** submenu. The plugin layers extra features on top automatically when WooCommerce is active: order/email validation with the 14-day deadline, "My Account" withdrawal endpoint, withdrawal notice injected into transactional emails, "Withdrawal" column in the orders screen, private order notes on every status change, and Article 16 exclusions by product/category. Activating WooCommerce later lights those features up; deactivating it leaves the standalone features intact.
+Yes. The form, shortcode, withdrawal request log, email notifications, SHA-256 receipt hash and native GDPR integration all run as a standalone tool, with their own top-level **Withdrawals** menu in the admin and a **Settings** submenu. The plugin layers extra features on top automatically when WooCommerce is active: order/email validation gated by eligible order statuses (with an advisory deadline flag for the admin), "My Account" withdrawal endpoint, withdrawal notice injected into transactional emails, "Withdrawal" column in the orders screen, private order notes on every status change, and Article 16 exclusions by product/category. Activating WooCommerce later lights those features up; deactivating it leaves the standalone features intact.
 
 = Does it work with plugins that change the WooCommerce order number (Sequential Order Numbers, Custom Order Numbers, etc.)? =
 
@@ -213,7 +213,7 @@ Currently the emails are sent in plain text and their copy is translatable throu
 Filters:
 
 * `ayudawp_euw_grace_days` — extra days added to the 14-day deadline. The default is the value stored in settings; the filter receives that value, so returning `$days + N` adds on top of it.
-* `ayudawp_euw_skip_deadline_check` — return `true` to disable the deadline check entirely. Receives the WC_Order as second argument.
+* `ayudawp_euw_skip_deadline_check` — retained for back-compat but no longer has any effect: since 1.8.0 the deadline is advisory and never gates a submission, so there is nothing to skip.
 * `ayudawp_euw_email_ids` — array of WooCommerce email IDs where the withdrawal notice is injected.
 * `ayudawp_euw_allowed_statuses` — array of order statuses (without the `wc-` prefix) for which the withdrawal button and email notice are offered. Receives the value stored in settings and the current `WC_Order` (when available).
 * `ayudawp_euw_allow_unverified_order` — return `true` to accept submissions whose order number cannot be matched against a real WooCommerce order. Useful for sites that also handle non-WC purchases.
@@ -228,7 +228,7 @@ Actions:
 
 = Is this plugin enough to comply with EU Directive 2023/2673? =
 
-The plugin covers the functional requirements that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, deadline validation, Article 16 exclusions with subcategory inheritance, durable-medium proof via the SHA-256 receipt hash, the model form from Annex I.B of Directive 2011/83/EU and the double-consent checkboxes at checkout that enable the Art. 16(m) and Art. 14(4)(a) exceptions. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration, public notice on excluded products and full traceability. Member States can layer extra national requirements on top of the EU baseline — the two-step confirmation flow with an intermediate review page expected by the strictest member states (Germany, for example) ships since version 1.7.0; a future release will adapt to any further requirement in the final Spanish Real Decreto once it is published. **Legal compliance ultimately depends on your business model, catalog and jurisdiction; the plugin provides the technical building blocks, not legal advice — consult a consumer-law specialist for your specific case.**
+The plugin covers the functional requirements that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, eligibility by order status with an advisory deadline flag, Article 16 exclusions with subcategory inheritance, durable-medium proof via the SHA-256 receipt hash, the model form from Annex I.B of Directive 2011/83/EU and the double-consent checkboxes at checkout that enable the Art. 16(m) and Art. 14(4)(a) exceptions. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration, public notice on excluded products and full traceability. Member States can layer extra national requirements on top of the EU baseline — the two-step confirmation flow with an intermediate review page expected by the strictest member states (Germany, for example) ships since version 1.7.0; a future release will adapt to any further requirement in the final Spanish Real Decreto once it is published. **Legal compliance ultimately depends on your business model, catalog and jurisdiction; the plugin provides the technical building blocks, not legal advice — consult a consumer-law specialist for your specific case.**
 
 == Screenshots ==
 
@@ -249,20 +249,18 @@ The plugin covers the functional requirements that Directive 2023/2673 imposes E
 
 == Changelog ==
 
-= 1.7.0 =
-* New: **Two-step confirmation function (Article 11a(3))**. The public form now shows a confirmation screen with a read-only summary and a dedicated "Confirm withdrawal" button; the request is only registered when that button is pressed, preventing the unintended exercise of the right. This is the EU-wide baseline of the online withdrawal function, not a national add-on. The declaration is held server-side between the two steps in a single-use 15-minute token, so what gets registered is exactly what was reviewed. Works without JavaScript.
-* New: **Complete acknowledgement of receipt (Article 11a(4))**. The confirmation email now reproduces the full content of the declaration (name, order, order date, scope, affected products) and the exact date and time of submission, alongside the verifiable SHA-256 hash — the durable-medium acknowledgement the directive requires.
-* New: **CSV export of the request log** — an "Export to CSV" bulk action plus a filtered export by status and date range under **Withdrawals → Export withdrawals**, with submission and resolution timestamps, scope, status, acknowledgement-delivery flag, receipt hash and excluded items. Useful for accounting and consumer-protection audits; cells are escaped against CSV/formula injection.
-* New: **Resolution timestamp** recorded on every status change and shown in the request detail and the CSV export, so the handling timeline is auditable from the request itself.
-* New: **Acknowledgement-delivery tracking** — whether the receipt email was accepted for delivery, with its timestamp, recorded on the request as burden-of-proof evidence.
-* Improved: access links now read "Withdraw from contract here" (transactional emails) and "Withdraw from contract" (My Account orders) to match Article 11a(1); the public form's email field clarifies that the acknowledgement is sent to that address.
+= 1.8.0 =
+* Improved: **Withdrawal requests are no longer auto-rejected by the deadline.** The 14-day period legally runs from delivery (Art. 9(2)(b) of Directive 2011/83/EU), a date the shop cannot detect automatically, so blocking a request on the order or completion date risked turning away consumers still within their legal window. Eligibility is now governed by the order status, and requests that look past the approximate window are flagged in the admin notification email for manual review instead of being rejected — the same "never auto-reject, a human decides" approach already used for Article 16 excluded items. The My Account button and the transactional-email notice follow the same rule, so an order in an eligible status always offers the withdrawal entry points. The deadline settings (basis, grace days) now tune that advisory flag, and the `ayudawp_euw_skip_deadline_check` filter is retained for back-compat but no longer has any effect.
+* Improved: the public form, the confirmation screen, the success message and the acknowledgement email now state clearly that submitting a request does not by itself mean the withdrawal is accepted: it remains subject to the statutory deadlines and conditions (the 14-day period counted from delivery, or from the start of the download for digital content, and the Article 16 exceptions). Keeps expectations honest now that the deadline is no longer a hard gate.
+* Improved: the default "Other Article 16 exception" excluded-product notice, the per-product/category status label and the auto-generated withdrawal page now mention sealed audio, video or software media unsealed after delivery (Art. 16(i) of Directive 2011/83/EU), so shops selling CDs, vinyl, films or boxed software recognise the exception without rewriting the text. Existing notices edited from Settings keep their stored value; only fresh installs and untouched defaults see the new wording.
+* Fix: on the classic checkout, the digital-content consent checkbox (Art. 16(m)) could be shown twice — once in the customer-details column and once in the order-review panel that WooCommerce refreshes via AJAX, which a per-request guard could not deduplicate across the two render passes. It now renders a single time, in the customer-details column, a spot the AJAX refresh leaves untouched, so the required checkbox also stops losing its checked state when the customer changes address, shipping or payment method.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/eu-withdrawal-compliance/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 1.7.0 =
-Adds the two-step "Confirm withdrawal" function and a complete durable-medium acknowledgement (full declaration content + date and time of submission) required by Article 11a of Directive 2023/2673, plus CSV export of the request log for audits.
+= 1.8.0 =
+Withdrawal requests are no longer auto-rejected by the deadline: since the 14-day period runs from delivery, near-deadline requests are flagged for manual review instead of blocked. The form makes clear that acceptance is subject to the legal deadlines and conditions.
 
 == Support ==
 

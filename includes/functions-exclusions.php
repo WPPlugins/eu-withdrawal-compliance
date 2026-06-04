@@ -156,7 +156,7 @@ function ayudawp_euw_get_withdrawal_status_options() {
 		'standard'         => __( 'Standard — withdrawal applies', 'eu-withdrawal-compliance' ),
 		'art16m_digital'   => __( 'Digital content (Art. 16(m)) — excluded, requires mandatory consent at checkout', 'eu-withdrawal-compliance' ),
 		'art14_4a_service' => __( 'Service started early (Art. 14(4)(a)) — withdrawal applies, optional consent at checkout for pro-rata billing', 'eu-withdrawal-compliance' ),
-		'art16_other'      => __( 'Other Article 16 exception — excluded (perishable, custom-made, hygiene-sealed, etc.), no consent needed', 'eu-withdrawal-compliance' ),
+		'art16_other'      => __( 'Other Article 16 exception — excluded (perishable, custom-made, hygiene-sealed, sealed media, etc.), no consent needed', 'eu-withdrawal-compliance' ),
 	);
 }
 
@@ -425,7 +425,7 @@ function ayudawp_euw_render_category_status_field( $term ) {
 	<tr class="form-field ayudawp-euw-status-row">
 		<th scope="row"><label for="_ayudawp_euw_withdrawal_status"><?php esc_html_e( 'Withdrawal status', 'eu-withdrawal-compliance' ); ?></label></th>
 		<td>
-			<select name="_ayudawp_euw_withdrawal_status" id="_ayudawp_euw_withdrawal_status">
+			<select name="_ayudawp_euw_withdrawal_status" id="_ayudawp_euw_withdrawal_status" style="width: 30em; max-width: 100%;">
 				<?php foreach ( $options as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $current, $value ); ?>><?php echo esc_html( $label ); ?></option>
 				<?php endforeach; ?>
@@ -570,7 +570,7 @@ function ayudawp_euw_excluded_notice_defaults() {
 		),
 		'art16_other'    => array(
 			'title' => __( 'Excluded from the right of withdrawal', 'eu-withdrawal-compliance' ),
-			'body'  => __( 'This product is excluded from the EU right of withdrawal under one of the exceptions in Article 16 of Directive 2011/83/EU (perishable, custom-made, hygiene-sealed, dated accommodation or rentals, etc.). Please check the conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
+			'body'  => __( 'This product is excluded from the EU right of withdrawal under one of the exceptions in Article 16 of Directive 2011/83/EU (perishable, custom-made, hygiene-sealed, sealed audio, video or software media unsealed after delivery, dated accommodation or rentals, etc.). Please check the conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
 		),
 	);
 }

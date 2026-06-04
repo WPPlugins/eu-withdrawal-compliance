@@ -123,7 +123,7 @@ add_action( 'admin_post_nopriv_ayudawp_euw_review', 'ayudawp_euw_handle_review' 
  *
  * Triggered by the "confirm withdrawal" function (Article 11a(3)). Recovers
  * the validated declaration from the single-use transient, re-validates it
- * (the order could have changed or expired during the confirmation window),
+ * (the order could have changed status during the confirmation window),
  * registers the request and sends the durable-medium acknowledgement.
  *
  * Hooked to admin-post.php for both logged-in and guest users.
@@ -153,7 +153,7 @@ function ayudawp_euw_handle_confirm() {
 
 	delete_transient( 'ayudawp_euw_pending_' . $token );
 
-	// 3. Re-validate: the order may have expired or changed during the window.
+	// 3. Re-validate: the order may have changed status during the window.
 	$wc_validation = ayudawp_euw_validate_submission( $data );
 
 	// 4. Store the withdrawal request as a CPT entry.
@@ -197,6 +197,7 @@ function ayudawp_euw_handle_confirm() {
 	update_post_meta( $post_id, '_ayudawp_euw_receipt_hash', $receipt_hash );
 
 	$excluded_items = array();
+	$deadline_ts    = 0;
 
 	if ( $wc_validation['order_id'] ) {
 		update_post_meta( $post_id, '_ayudawp_euw_wc_order_id', $wc_validation['order_id'] );
@@ -208,6 +209,17 @@ function ayudawp_euw_handle_confirm() {
 
 		if ( ! empty( $excluded_items ) ) {
 			update_post_meta( $post_id, '_ayudawp_euw_excluded_items', $excluded_items );
+		}
+
+		// Approximate deadline (from order/completion date) for the advisory
+		// flag in the admin email. The real period runs from delivery, which
+		// we cannot detect, so this only warns; it never blocks the request.
+		if ( function_exists( 'wc_get_order' ) ) {
+			$deadline_order = wc_get_order( $wc_validation['order_id'] );
+
+			if ( $deadline_order ) {
+				$deadline_ts = ayudawp_euw_get_order_deadline_timestamp( $deadline_order );
+			}
 		}
 	}
 
@@ -222,7 +234,7 @@ function ayudawp_euw_handle_confirm() {
 		update_post_meta( $post_id, '_ayudawp_euw_receipt_sent_at', current_time( 'mysql', true ) );
 	}
 
-	ayudawp_euw_send_admin_email( $post_id, $data['name'], $data['email'], $data['order'], $data['scope'], $data['details'], $excluded_items );
+	ayudawp_euw_send_admin_email( $post_id, $data['name'], $data['email'], $data['order'], $data['scope'], $data['details'], $excluded_items, $deadline_ts );
 
 	/**
 	 * Fires after a withdrawal request has been processed.

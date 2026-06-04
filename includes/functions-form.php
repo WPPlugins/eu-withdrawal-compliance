@@ -10,6 +10,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Canonical reminder that a withdrawal request is subject to the statutory
+ * deadlines and conditions and is not accepted merely by being submitted.
+ *
+ * Reused across the public form, the confirmation screen and the customer
+ * acknowledgement email so the message stays consistent everywhere. Returned
+ * as a plain translatable string; callers escape it for their own context.
+ *
+ * @return string
+ */
+function ayudawp_euw_legal_conditions_text() {
+
+	return __( 'Your withdrawal is subject to the legal deadlines and conditions: the 14-day period (for goods, counted from delivery; for digital content, from the start of the download) and the statutory exceptions to the right of withdrawal. We verify these before confirming, so submitting a request does not by itself guarantee its acceptance.', 'eu-withdrawal-compliance' );
+}
+
+/**
  * Render the withdrawal form HTML directly to output.
  *
  * This function echoes the form markup. Callers that need a string (e.g. the
@@ -79,7 +94,7 @@ function ayudawp_euw_render_form( $atts = array() ) {
 		?>
 		<div class="ayudawp-euw-wrapper">
 			<div class="ayudawp-euw-notice ayudawp-euw-notice--success" role="status">
-				<p><?php esc_html_e( 'We have received your withdrawal request. You will get a confirmation email shortly.', 'eu-withdrawal-compliance' ); ?></p>
+				<p><?php esc_html_e( 'We have received your withdrawal request and sent a confirmation email. Your request will be reviewed against the legal deadlines and conditions before it is accepted.', 'eu-withdrawal-compliance' ); ?></p>
 			</div>
 		</div>
 		<?php
@@ -159,10 +174,14 @@ function ayudawp_euw_render_form( $atts = array() ) {
 		<p class="ayudawp-euw-intro">
 			<?php
 			esc_html_e(
-				'Use this form to exercise your withdrawal right under applicable EU consumer protection law. We will process your request and confirm by email within 24 hours.',
+				'Use this form to exercise your withdrawal right under applicable EU consumer protection law. Submitting it registers your request and we will confirm by email; it does not by itself mean the withdrawal is accepted.',
 				'eu-withdrawal-compliance'
 			);
 			?>
+		</p>
+
+		<p class="ayudawp-euw-legal-note">
+			<?php echo esc_html( ayudawp_euw_legal_conditions_text() ); ?>
 		</p>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="ayudawp-euw-form" novalidate>
@@ -308,6 +327,10 @@ function ayudawp_euw_render_confirmation( $token, $data ) {
 			<?php esc_html_e( 'Please review the details below. Your withdrawal will only be submitted when you press the “Confirm withdrawal” button.', 'eu-withdrawal-compliance' ); ?>
 		</p>
 
+		<p class="ayudawp-euw-legal-note">
+			<?php echo esc_html( ayudawp_euw_legal_conditions_text() ); ?>
+		</p>
+
 		<table class="ayudawp-euw-summary">
 			<tbody>
 				<tr>
@@ -372,7 +395,6 @@ function ayudawp_euw_get_error_message( $code ) {
 		'email'   => __( 'The email address is not valid.', 'eu-withdrawal-compliance' ),
 		'order'   => __( 'We could not match this email with the order number provided.', 'eu-withdrawal-compliance' ),
 		'status'  => __( 'This order is not eligible for withdrawal because of its current order status. If you believe this is a mistake, please contact us.', 'eu-withdrawal-compliance' ),
-		'expired' => __( 'The 14-day withdrawal period has already expired for this order.', 'eu-withdrawal-compliance' ),
 		'session' => __( 'Your confirmation link has expired or was already used. Please fill in the form again.', 'eu-withdrawal-compliance' ),
 		'general' => __( 'An error occurred. Please try again later.', 'eu-withdrawal-compliance' ),
 	);

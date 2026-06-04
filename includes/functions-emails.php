@@ -81,6 +81,8 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
 	}
 
 	$lines[] = '';
+	$lines[] = ayudawp_euw_legal_conditions_text();
+	$lines[] = '';
 	$lines[] = __( 'We will review the request and confirm next steps within 24 hours. If you do not hear from us, please reply to this email.', 'eu-withdrawal-compliance' );
 	$lines[] = '';
 	$lines[] = sprintf(
@@ -106,8 +108,9 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
  * @param string $scope          Withdrawal scope.
  * @param string $details        Free-text details.
  * @param array  $excluded_items Items in the order that match an Article 16 exclusion, if any.
+ * @param int    $deadline_ts    Approximate withdrawal-window close timestamp; when in the past, an advisory flag is added.
  */
-function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, $details, $excluded_items = array() ) {
+function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, $details, $excluded_items = array(), $deadline_ts = 0 ) {
 
 	$admin_email = get_option( 'ayudawp_euw_notify_email', get_option( 'admin_email' ) );
 
@@ -149,6 +152,12 @@ function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, 
 			$lines[] = sprintf( '- %s × %d', $item['name'], (int) $item['quantity'] );
 		}
 		$lines[] = __( 'Review manually before accepting or rejecting. A partial withdrawal over non-excluded items may still be valid.', 'eu-withdrawal-compliance' );
+	}
+
+	if ( $deadline_ts && time() > $deadline_ts ) {
+		$lines[] = '';
+		$lines[] = __( '⚠ This request may be outside the 14-day window based on the order date.', 'eu-withdrawal-compliance' );
+		$lines[] = __( 'The legal period runs from the delivery date (or, for digital content, from the start of the download), which the plugin cannot detect automatically. Check the actual delivery date (e.g. the carrier tracking) before deciding. Never auto-rejected.', 'eu-withdrawal-compliance' );
 	}
 
 	$lines[] = '';

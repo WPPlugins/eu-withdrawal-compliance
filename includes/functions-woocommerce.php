@@ -184,18 +184,14 @@ function ayudawp_euw_validate_wc_order( $order_ref, $email ) {
 		);
 	}
 
-	// Check the 14-day window. Basis (order date vs completion date) and grace
-	// days are configurable from the settings page.
-	$deadline = ayudawp_euw_get_order_deadline_timestamp( $order );
-
-	if ( $deadline && time() > $deadline && ! apply_filters( 'ayudawp_euw_skip_deadline_check', false, $order ) ) {
-		return array(
-			'valid'    => false,
-			'error'    => 'expired',
-			'order_id' => 0,
-		);
-	}
-
+	// The 14-day window is no longer a hard gate. For goods the period runs
+	// from physical possession of the order (Art. 9(2)(b) of Directive
+	// 2011/83/EU), a date the shop cannot detect automatically, so rejecting
+	// on a date we only approximate (order or completion date) risked turning
+	// away consumers still within their legal window. Eligibility is governed
+	// by the order status above; the approximate deadline is surfaced to the
+	// admin as an advisory flag in the notification email so a human can
+	// verify the real delivery date and decide. Never auto-rejected here.
 	return array(
 		'valid'    => true,
 		'error'    => '',
@@ -204,12 +200,17 @@ function ayudawp_euw_validate_wc_order( $order_ref, $email ) {
 }
 
 /**
- * Compute the timestamp at which the withdrawal window for a WC order closes.
+ * Compute the timestamp at which the approximate withdrawal window closes.
  *
  * Reads the deadline basis (order date vs completion date) and the grace days
  * from the plugin settings, then applies the `ayudawp_euw_grace_days` filter
  * for backward compatibility with installs that customised the window before
  * the UI was added.
+ *
+ * Since 1.8.0 this value no longer gates submissions or the button: it only
+ * feeds the advisory "may be past the window" flag in the admin notification
+ * email. The real period runs from delivery (Art. 9(2)(b) of Directive
+ * 2011/83/EU), which the shop verifies manually.
  *
  * @param object $order WC_Order instance.
  * @return int Unix timestamp, or 0 if no usable date is available.
@@ -276,9 +277,9 @@ function ayudawp_euw_get_allowed_statuses( $order = null ) {
 /**
  * Decide whether the withdrawal button/notice should be shown for an order.
  *
- * Combines the eligibility checks reused by the My Account action and the
- * email notice injector: order present, status in the configured whitelist,
- * and withdrawal deadline still open.
+ * Reused by the My Account action and the email notice injector: the order
+ * must be present and its status must be in the configured whitelist. The
+ * 14-day deadline is intentionally not checked here (see note in the body).
  *
  * @param object $order WC_Order instance.
  * @return bool
@@ -295,12 +296,11 @@ function ayudawp_euw_should_show_withdrawal( $order ) {
 		return false;
 	}
 
-	$deadline = ayudawp_euw_get_order_deadline_timestamp( $order );
-
-	if ( ! $deadline || time() > $deadline ) {
-		return false;
-	}
-
+	// Visibility is governed solely by the configured order statuses. The 14-day
+	// deadline is no longer a gate here: it only approximates the legal window
+	// (which runs from delivery), so it is surfaced to the admin as an advisory
+	// flag instead of hiding the entry points from a consumer who may still be
+	// within their real window.
 	return true;
 }
 

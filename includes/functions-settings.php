@@ -515,7 +515,7 @@ function ayudawp_euw_field_allowed_statuses_callback() {
  */
 function ayudawp_euw_deadline_section_callback() {
 
-	echo '<p>' . esc_html__( 'EU Directive 2011/83 sets a 14-day withdrawal period. Some member states extend this baseline; use these settings to adjust the calculation if your jurisdiction or contract terms require it.', 'eu-withdrawal-compliance' ) . '</p>';
+	echo '<p>' . esc_html__( 'EU Directive 2011/83 sets a 14-day withdrawal period. The plugin no longer auto-rejects requests based on this date: because the period legally runs from delivery (which the shop cannot detect automatically), requests that look past the window are flagged in the admin notification for manual review instead of being blocked. These settings tune that advisory calculation.', 'eu-withdrawal-compliance' ) . '</p>';
 }
 
 /**
@@ -555,7 +555,7 @@ function ayudawp_euw_field_deadline_basis_callback() {
 	}
 	echo '</select>';
 
-	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Pick the date your jurisdiction treats as the start of the 14-day window. If you choose Completion date but the order is not yet completed, the plugin falls back to the order date.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Pick the date used to compute the advisory deadline flag shown to the admin. If you choose Completion date but the order is not yet completed, the plugin falls back to the order date.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -571,7 +571,7 @@ function ayudawp_euw_field_grace_days_callback() {
 		esc_html__( 'days', 'eu-withdrawal-compliance' )
 	);
 
-	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Extra days added on top of the 14-day legal minimum. Useful when you offer a longer return window than required.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Extra days added on top of the 14-day minimum when computing the advisory deadline flag. Useful when you offer a longer return window than required.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**

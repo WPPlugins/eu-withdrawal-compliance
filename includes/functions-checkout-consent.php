@@ -158,17 +158,22 @@ function ayudawp_euw_consent_is_enabled( $type ) {
 }
 
 /**
- * Render the consent checkboxes before the place-order button.
+ * Render the consent checkboxes inside the checkout form.
  *
- * Hooked from two locations for theme compatibility:
- *   - `woocommerce_review_order_before_submit`: the canonical spot inside
- *     the order review panel; some themes rebuild that panel and silently
- *     drop the hook.
- *   - `woocommerce_checkout_after_terms_and_conditions`: a sibling location
- *     emitted from `form-checkout.php` itself, which most custom themes
- *     keep intact.
- * The static guard prevents double rendering when both hooks fire on a
- * stock WooCommerce installation.
+ * Hooked to `woocommerce_after_order_notes`, in the customer-details column.
+ * This is deliberately NOT the order-review panel
+ * (`woocommerce_review_order_before_submit` /
+ * `woocommerce_checkout_after_terms_and_conditions`): WooCommerce re-renders
+ * that panel on every `update_order_review` AJAX call, which (a) duplicated
+ * the checkbox, because the AJAX render runs in a separate request where the
+ * static guard below cannot see the page-load render, and (b) reset the
+ * required checkbox whenever the customer changed address, shipping or
+ * payment. The customer-details column is rendered once on page load and is
+ * left untouched by that AJAX refresh, so the consent stays put and keeps its
+ * checked state.
+ *
+ * The static guard remains as a cheap safety net against a theme firing the
+ * hook more than once in the same request.
  */
 function ayudawp_euw_checkout_render_consent_fields() {
 
@@ -238,8 +243,6 @@ function ayudawp_euw_checkout_render_consent_fields() {
 
 	echo '</div>';
 }
-add_action( 'woocommerce_review_order_before_submit', 'ayudawp_euw_checkout_render_consent_fields', 10 );
-add_action( 'woocommerce_checkout_after_terms_and_conditions', 'ayudawp_euw_checkout_render_consent_fields', 10 );
 add_action( 'woocommerce_after_order_notes', 'ayudawp_euw_checkout_render_consent_fields', 10 );
 
 /**
