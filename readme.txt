@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -249,6 +249,9 @@ The plugin covers the functional requirements that Directive 2023/2673 imposes E
 
 == Changelog ==
 
+= 1.8.1 =
+* Fix: the "View in admin" link in the new-request notification email reached the shop manager empty. The email is composed during the customer's public submission, so WordPress checked the edit permission against the customer (who has none) instead of the recipient and returned no URL. The link is now built directly from the request ID, so it always opens the request in wp-admin; visitors without permission are still stopped by WordPress when they open it.
+
 = 1.8.0 =
 * Improved: **Withdrawal requests are no longer auto-rejected by the deadline.** The 14-day period legally runs from delivery (Art. 9(2)(b) of Directive 2011/83/EU), a date the shop cannot detect automatically, so blocking a request on the order or completion date risked turning away consumers still within their legal window. Eligibility is now governed by the order status, and requests that look past the approximate window are flagged in the admin notification email for manual review instead of being rejected — the same "never auto-reject, a human decides" approach already used for Article 16 excluded items. The My Account button and the transactional-email notice follow the same rule, so an order in an eligible status always offers the withdrawal entry points. The deadline settings (basis, grace days) now tune that advisory flag, and the `ayudawp_euw_skip_deadline_check` filter is retained for back-compat but no longer has any effect.
 * Improved: the public form, the confirmation screen, the success message and the acknowledgement email now state clearly that submitting a request does not by itself mean the withdrawal is accepted: it remains subject to the statutory deadlines and conditions (the 14-day period counted from delivery, or from the start of the download for digital content, and the Article 16 exceptions). Keeps expectations honest now that the deadline is no longer a hard gate.
@@ -259,8 +262,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 1.8.0 =
-Withdrawal requests are no longer auto-rejected by the deadline: since the 14-day period runs from delivery, near-deadline requests are flagged for manual review instead of blocked. The form makes clear that acceptance is subject to the legal deadlines and conditions.
+= 1.8.1 =
+Fixes an empty "View in admin" link in the shop-manager notification email, so it once again opens the new request directly in wp-admin. Recommended if you handle requests from that email.
 
 == Support ==
 

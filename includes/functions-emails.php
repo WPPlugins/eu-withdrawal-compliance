@@ -131,7 +131,18 @@ function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, 
 		? __( 'Partial withdrawal', 'eu-withdrawal-compliance' )
 		: __( 'Full withdrawal', 'eu-withdrawal-compliance' );
 
-	$edit_link = get_edit_post_link( $post_id, '' );
+	// This email is composed inside the customer's public submission request, where the
+	// current user is the (often logged-out) customer and lacks the capability to edit the
+	// request. get_edit_post_link() checks that capability and would return an empty string,
+	// leaving the admin notification without a link. Build the URL directly instead; wp-admin
+	// re-checks capabilities when the recipient opens it.
+	$edit_link = add_query_arg(
+		array(
+			'post'   => (int) $post_id,
+			'action' => 'edit',
+		),
+		admin_url( 'post.php' )
+	);
 
 	$lines = array(
 		__( 'A new withdrawal request has just been submitted.', 'eu-withdrawal-compliance' ),
