@@ -133,7 +133,7 @@ function ayudawp_euw_get_inherited_exclusion_term( $product_id ) {
 		return null;
 	}
 
-	if ( ! in_array( $inherited['status'], array( 'art16m_digital', 'art16_other' ), true ) ) {
+	if ( ! ayudawp_euw_is_excluded_status( $inherited['status'] ) ) {
 		return null;
 	}
 
@@ -153,10 +153,11 @@ function ayudawp_euw_get_inherited_exclusion_term( $product_id ) {
 function ayudawp_euw_get_withdrawal_status_options() {
 
 	return array(
-		'standard'         => __( 'Standard — withdrawal applies', 'eu-withdrawal-compliance' ),
-		'art16m_digital'   => __( 'Digital content (Art. 16(m)) — excluded, requires mandatory consent at checkout', 'eu-withdrawal-compliance' ),
-		'art14_4a_service' => __( 'Service started early (Art. 14(4)(a)) — withdrawal applies, optional consent at checkout for pro-rata billing', 'eu-withdrawal-compliance' ),
-		'art16_other'      => __( 'Other Article 16 exception — excluded (perishable, custom-made, hygiene-sealed, sealed media, etc.), no consent needed', 'eu-withdrawal-compliance' ),
+		'standard'             => __( 'Standard — withdrawal applies', 'eu-withdrawal-compliance' ),
+		'art16m_digital'       => __( 'Digital content (Art. 16(m)) — excluded, requires mandatory consent at checkout', 'eu-withdrawal-compliance' ),
+		'art14_4a_service'     => __( 'Service started early (Art. 14(4)(a)) — withdrawal applies, optional consent at checkout for pro-rata billing', 'eu-withdrawal-compliance' ),
+		'art16l_accommodation' => __( 'Dated accommodation, transport, car rental, catering or leisure (Art. 16(l)) — excluded, no consent needed', 'eu-withdrawal-compliance' ),
+		'art16_other'          => __( 'Other Article 16 exception — excluded (perishable, custom-made, hygiene-sealed, sealed media, etc.), no consent needed', 'eu-withdrawal-compliance' ),
 	);
 }
 
@@ -170,7 +171,32 @@ function ayudawp_euw_is_valid_withdrawal_status( $status ) {
 
 	return in_array(
 		(string) $status,
-		array( 'standard', 'art16m_digital', 'art14_4a_service', 'art16_other' ),
+		array( 'standard', 'art16m_digital', 'art14_4a_service', 'art16l_accommodation', 'art16_other' ),
+		true
+	);
+}
+
+/**
+ * Whether a withdrawal status is one of the "excluded from withdrawal" values.
+ *
+ * The three excluded statuses are Article 16(m) sealed digital content,
+ * Article 16(l) dated services (accommodation, transport, car rental,
+ * catering, leisure) and the generic "other Article 16 exception". The
+ * service-start status (Art. 14(4)(a)) is *not* excluded — the consumer keeps
+ * the right and only the pro-rata billing changes — so it returns false.
+ *
+ * Centralises the membership test that used to be repeated inline across the
+ * exclusion and settings modules, so adding a fourth excluded status later is
+ * a one-line change here.
+ *
+ * @param string $status Status candidate.
+ * @return bool
+ */
+function ayudawp_euw_is_excluded_status( $status ) {
+
+	return in_array(
+		(string) $status,
+		array( 'art16m_digital', 'art16l_accommodation', 'art16_other' ),
 		true
 	);
 }
@@ -473,10 +499,11 @@ add_action( 'create_product_cat', 'ayudawp_euw_save_category_status_field' );
 /**
  * Whether a product (by ID) is excluded from the right of withdrawal.
  *
- * Derived from the canonical withdrawal status: the two "excluded" statuses
- * — Article 16(m) digital content and any other Article 16 exception —
- * return true; the service-start consent does not exclude the product since
- * the consumer keeps the right (only the pro-rata billing changes).
+ * Derived from the canonical withdrawal status: the three "excluded" statuses
+ * — Article 16(m) digital content, Article 16(l) dated services and any other
+ * Article 16 exception — return true; the service-start consent does not
+ * exclude the product since the consumer keeps the right (only the pro-rata
+ * billing changes).
  *
  * @param int $product_id Product ID.
  * @return bool
@@ -485,7 +512,7 @@ function ayudawp_euw_is_product_excluded( $product_id ) {
 
 	$status = ayudawp_euw_get_product_withdrawal_status( $product_id );
 
-	return in_array( $status, array( 'art16m_digital', 'art16_other' ), true );
+	return ayudawp_euw_is_excluded_status( $status );
 }
 
 /**
@@ -553,9 +580,10 @@ function ayudawp_euw_excluded_notice_is_enabled() {
 /**
  * Bundled defaults for the per-status notice title/body pairs.
  *
- * Returns one entry per excluded status (`art16m_digital` and
- * `art16_other`); the service-start status keeps the withdrawal right and
- * therefore has no notice. Each entry carries a `title` and a `body`,
+ * Returns one entry per excluded status (`art16m_digital`,
+ * `art16l_accommodation` and `art16_other`); the service-start status keeps
+ * the withdrawal right and therefore has no notice. Each entry carries a
+ * `title` and a `body`,
  * both translatable. The body supports `{withdrawal_page_link}` and basic
  * HTML (a, strong, em).
  *
@@ -564,13 +592,17 @@ function ayudawp_euw_excluded_notice_is_enabled() {
 function ayudawp_euw_excluded_notice_defaults() {
 
 	return array(
-		'art16m_digital' => array(
+		'art16m_digital'       => array(
 			'title' => __( 'Digital content — withdrawal right lost on access', 'eu-withdrawal-compliance' ),
 			'body'  => __( 'This is digital content under Article 16(m) of Directive 2011/83/EU. By starting access, downloading or viewing it after purchase you expressly request its immediate supply and acknowledge losing the 14-day right of withdrawal. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
 		),
-		'art16_other'    => array(
+		'art16l_accommodation' => array(
+			'title' => __( 'Dated service — excluded from the right of withdrawal', 'eu-withdrawal-compliance' ),
+			'body'  => __( 'This service is excluded from the EU right of withdrawal under Article 16(l) of Directive 2011/83/EU, which covers the provision of accommodation (other than for residential purposes), transport of goods, car rental, catering or leisure services when the contract sets a specific date or period of performance. Please check the booking conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
+		),
+		'art16_other'          => array(
 			'title' => __( 'Excluded from the right of withdrawal', 'eu-withdrawal-compliance' ),
-			'body'  => __( 'This product is excluded from the EU right of withdrawal under one of the exceptions in Article 16 of Directive 2011/83/EU (perishable, custom-made, hygiene-sealed, sealed audio, video or software media unsealed after delivery, dated accommodation or rentals, etc.). Please check the conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
+			'body'  => __( 'This product is excluded from the EU right of withdrawal under one of the exceptions in Article 16 of Directive 2011/83/EU (perishable, custom-made, hygiene-sealed, sealed audio, video or software media unsealed after delivery, etc.). Please check the conditions before purchasing. {withdrawal_page_link}', 'eu-withdrawal-compliance' ),
 		),
 	);
 }
@@ -587,7 +619,7 @@ function ayudawp_euw_excluded_notice_defaults() {
  */
 function ayudawp_euw_excluded_notice_title( $status = 'art16_other' ) {
 
-	$status = in_array( $status, array( 'art16m_digital', 'art16_other' ), true ) ? $status : 'art16_other';
+	$status = ayudawp_euw_is_excluded_status( $status ) ? $status : 'art16_other';
 
 	$option_key = 'ayudawp_euw_excluded_notice_title_' . $status;
 	$stored     = (string) get_option( $option_key, '' );
@@ -613,7 +645,7 @@ function ayudawp_euw_excluded_notice_title( $status = 'art16_other' ) {
  */
 function ayudawp_euw_excluded_notice_body( $status = 'art16_other' ) {
 
-	$status = in_array( $status, array( 'art16m_digital', 'art16_other' ), true ) ? $status : 'art16_other';
+	$status = ayudawp_euw_is_excluded_status( $status ) ? $status : 'art16_other';
 
 	$option_key = 'ayudawp_euw_excluded_notice_body_' . $status;
 	$stored     = (string) get_option( $option_key, '' );
@@ -655,7 +687,7 @@ function ayudawp_euw_render_product_excluded_notice() {
 	$product_id = (int) $product->get_id();
 	$status     = ayudawp_euw_get_product_withdrawal_status( $product_id );
 
-	if ( ! in_array( $status, array( 'art16m_digital', 'art16_other' ), true ) ) {
+	if ( ! ayudawp_euw_is_excluded_status( $status ) ) {
 		return;
 	}
 

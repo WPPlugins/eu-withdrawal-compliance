@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -249,23 +249,22 @@ The plugin covers the functional requirements that Directive 2023/2673 imposes E
 
 == Changelog ==
 
-= 1.8.1 =
-* Fix: the "View in admin" link in the new-request notification email reached the shop manager empty. The email is composed during the customer's public submission, so WordPress checked the edit permission against the customer (who has none) instead of the recipient and returned no URL. The link is now built directly from the request ID, so it always opens the request in wp-admin; visitors without permission are still stopped by WordPress when they open it.
-
-= 1.8.0 =
-* Improved: **Withdrawal requests are no longer auto-rejected by the deadline.** The 14-day period legally runs from delivery (Art. 9(2)(b) of Directive 2011/83/EU), a date the shop cannot detect automatically, so blocking a request on the order or completion date risked turning away consumers still within their legal window. Eligibility is now governed by the order status, and requests that look past the approximate window are flagged in the admin notification email for manual review instead of being rejected — the same "never auto-reject, a human decides" approach already used for Article 16 excluded items. The My Account button and the transactional-email notice follow the same rule, so an order in an eligible status always offers the withdrawal entry points. The deadline settings (basis, grace days) now tune that advisory flag, and the `ayudawp_euw_skip_deadline_check` filter is retained for back-compat but no longer has any effect.
-* Improved: the public form, the confirmation screen, the success message and the acknowledgement email now state clearly that submitting a request does not by itself mean the withdrawal is accepted: it remains subject to the statutory deadlines and conditions (the 14-day period counted from delivery, or from the start of the download for digital content, and the Article 16 exceptions). Keeps expectations honest now that the deadline is no longer a hard gate.
-* Improved: the default "Other Article 16 exception" excluded-product notice, the per-product/category status label and the auto-generated withdrawal page now mention sealed audio, video or software media unsealed after delivery (Art. 16(i) of Directive 2011/83/EU), so shops selling CDs, vinyl, films or boxed software recognise the exception without rewriting the text. Existing notices edited from Settings keep their stored value; only fresh installs and untouched defaults see the new wording.
-* Fix: on the classic checkout, the digital-content consent checkbox (Art. 16(m)) could be shown twice — once in the customer-details column and once in the order-review panel that WooCommerce refreshes via AJAX, which a per-request guard could not deduplicate across the two render passes. It now renders a single time, in the customer-details column, a spot the AJAX refresh leaves untouched, so the required checkbox also stops losing its checked state when the customer changes address, shipping or payment method.
+= 1.9.0 =
+* New: Trader postal address field in Settings — the address shown in the Annex I.B model withdrawal form, where the consumer sends the withdrawal. Annex I.B requires the trader's full address, but until now it was only read from the WooCommerce store address, so sites without WooCommerce (for example, issuing contracts from a CRM) were left with an empty address placeholder. The field closes that gap and also lets WooCommerce shops override the store address with a dedicated returns address; left empty, it falls back to the WooCommerce store address as before.
+* New: Dedicated Article 16(l) exclusion status for dated services — accommodation other than residential, transport of goods, car rental, catering or leisure activities with a specific date or performance period. Previously covered textually under the generic "other Article 16 exception", they now have their own dropdown option for products and categories and their own editable product-page notice citing Art. 16(l), so a hotel night or a dated tour is described separately from a perishable or custom-made item.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/eu-withdrawal-compliance/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 1.8.1 =
-Fixes an empty "View in admin" link in the shop-manager notification email, so it once again opens the new request directly in wp-admin. Recommended if you handle requests from that email.
+= 1.9.0 =
+Adds a trader postal address field so the Annex I.B model form is complete even without WooCommerce, plus a dedicated Article 16(l) exclusion status for dated services (accommodation, transport, car rental, catering, leisure).
 
 == Support ==
+
+Need private support or custom development?
+
+Do you need one-on-one help, priority troubleshooting, or a custom feature, integration, or tweak built specifically for your site? I offer private support and custom development. Just [contact me](mailto:eu-withdrawal-compliance@ayudawp.com) and tell me what you need.
 
 Need help or have suggestions?
 

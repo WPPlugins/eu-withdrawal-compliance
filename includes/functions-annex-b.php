@@ -34,8 +34,10 @@ function ayudawp_euw_annex_b_is_enabled() {
 /**
  * Build the trader-side data array used to populate the model.
  *
- * Pulls the trader name from WordPress, the address from WooCommerce when
- * available, and the email/phone from the plugin settings.
+ * Pulls the trader name from WordPress and the email/phone from the plugin
+ * settings. The address comes from the dedicated setting when filled in, and
+ * otherwise falls back to the WooCommerce store address when available — so
+ * non-WooCommerce sites can still provide the address Annex I.B requires.
  *
  * @return array<string, string>
  */
@@ -47,7 +49,23 @@ function ayudawp_euw_annex_b_get_trader_data() {
 
 	$address_lines = array();
 
-	if ( class_exists( 'WooCommerce' ) && function_exists( 'WC' ) ) {
+	$manual_address = trim( (string) get_option( 'ayudawp_euw_trader_address', '' ) );
+
+	if ( '' !== $manual_address ) {
+
+		// A manually configured address always wins: it is the only source on
+		// non-WooCommerce sites and lets a shop override the store address with
+		// a dedicated returns address. Split into lines so the renderer can
+		// nl2br() each one.
+		foreach ( preg_split( '/\r\n|\r|\n/', $manual_address ) as $line ) {
+
+			$line = trim( $line );
+
+			if ( '' !== $line ) {
+				$address_lines[] = $line;
+			}
+		}
+	} elseif ( class_exists( 'WooCommerce' ) && function_exists( 'WC' ) ) {
 
 		$countries = WC()->countries;
 
@@ -105,22 +123,13 @@ function ayudawp_euw_annex_b_get_inner_html() {
 
 	$trader = ayudawp_euw_annex_b_get_trader_data();
 
-	$placeholder_address = esc_html__( '[Postal address]', 'eu-withdrawal-compliance' );
-	$placeholder_email   = esc_html__( '[Email address]', 'eu-withdrawal-compliance' );
-	$placeholder_phone   = esc_html__( '[Phone number, if any]', 'eu-withdrawal-compliance' );
-
-	$address_html = '' !== $trader['address']
-		? nl2br( esc_html( $trader['address'] ) )
-		: $placeholder_address;
-	$email_html   = '' !== $trader['email']
-		? esc_html( $trader['email'] )
-		: $placeholder_email;
-	$phone_html   = '' !== $trader['phone']
-		? esc_html( $trader['phone'] )
-		: $placeholder_phone;
-	$name_html    = '' !== $trader['name']
-		? esc_html( $trader['name'] )
-		: esc_html__( '[Trader name]', 'eu-withdrawal-compliance' );
+	// Trader fields are kept raw here and escaped at the point of output below,
+	// so the escaping is visible at every echo (no pre-escaped variables and no
+	// EscapeOutput suppressions). The address preserves its line breaks via
+	// nl2br(), let back in through wp_kses() with <br> as the only allowed tag.
+	$name  = '' !== $trader['name'] ? $trader['name'] : __( '[Trader name]', 'eu-withdrawal-compliance' );
+	$email = '' !== $trader['email'] ? $trader['email'] : __( '[Email address]', 'eu-withdrawal-compliance' );
+	$phone = '' !== $trader['phone'] ? $trader['phone'] : __( '[Phone number, if any]', 'eu-withdrawal-compliance' );
 
 	ob_start();
 	?>
@@ -130,20 +139,26 @@ function ayudawp_euw_annex_b_get_inner_html() {
 
 	<address class="ayudawp-euw-annex-b__trader">
 		<strong><?php esc_html_e( 'To:', 'eu-withdrawal-compliance' ); ?></strong><br>
-		<?php echo $name_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- value pre-escaped above. ?><br>
-		<?php echo $address_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- value pre-escaped/nl2br above. ?><br>
+		<?php echo esc_html( $name ); ?><br>
+		<?php
+		if ( '' !== $trader['address'] ) {
+			echo wp_kses( nl2br( esc_html( $trader['address'] ) ), array( 'br' => array() ) );
+		} else {
+			esc_html_e( '[Postal address]', 'eu-withdrawal-compliance' );
+		}
+		?><br>
 		<?php
 		printf(
 			/* translators: %s: trader email address. */
 			esc_html__( 'Email: %s', 'eu-withdrawal-compliance' ),
-			$email_html // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- value pre-escaped above.
+			esc_html( $email )
 		);
 		?><br>
 		<?php
 		printf(
 			/* translators: %s: trader phone number. */
 			esc_html__( 'Phone: %s', 'eu-withdrawal-compliance' ),
-			$phone_html // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- value pre-escaped above.
+			esc_html( $phone )
 		);
 		?>
 	</address>

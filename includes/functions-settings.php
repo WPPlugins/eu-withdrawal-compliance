@@ -207,6 +207,16 @@ function ayudawp_euw_register_settings() {
 
 	register_setting(
 		'ayudawp_euw_settings_group',
+		'ayudawp_euw_trader_address',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
 		'ayudawp_euw_trader_phone',
 		array(
 			'type'              => 'string',
@@ -239,6 +249,26 @@ function ayudawp_euw_register_settings() {
 	register_setting(
 		'ayudawp_euw_settings_group',
 		'ayudawp_euw_excluded_notice_body_art16m_digital',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'wp_kses_post',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_title_art16l_accommodation',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_text_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_excluded_notice_body_art16l_accommodation',
 		array(
 			'type'              => 'string',
 			'sanitize_callback' => 'wp_kses_post',
@@ -306,6 +336,14 @@ function ayudawp_euw_register_settings() {
 	);
 
 	add_settings_field(
+		'ayudawp_euw_trader_address',
+		__( 'Trader postal address', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_trader_address_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_annex_b_section'
+	);
+
+	add_settings_field(
 		'ayudawp_euw_trader_phone',
 		__( 'Trader phone (optional)', 'eu-withdrawal-compliance' ),
 		'ayudawp_euw_field_trader_phone_callback',
@@ -332,6 +370,14 @@ function ayudawp_euw_register_settings() {
 		'ayudawp_euw_excluded_notice_digital',
 		__( 'Notice for digital content (Art. 16(m))', 'eu-withdrawal-compliance' ),
 		'ayudawp_euw_field_excluded_notice_digital_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_excluded_notice_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_excluded_notice_accommodation',
+		__( 'Notice for dated services (Art. 16(l))', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_excluded_notice_accommodation_callback',
 		'ayudawp-euw-settings',
 		'ayudawp_euw_excluded_notice_section'
 	);
@@ -783,6 +829,32 @@ function ayudawp_euw_field_annex_b_enabled_callback() {
 }
 
 /**
+ * Trader postal address field callback.
+ *
+ * Free-text address shown in the Annex I.B model form as the destination the
+ * consumer sends the withdrawal to. When empty, the model falls back to the
+ * WooCommerce store address (if WooCommerce is active); on non-WooCommerce
+ * sites there is no fallback, so this field is the only way to provide the
+ * address that Annex I.B requires.
+ */
+function ayudawp_euw_field_trader_address_callback() {
+
+	$value = (string) get_option( 'ayudawp_euw_trader_address', '' );
+
+	printf(
+		'<textarea name="ayudawp_euw_trader_address" id="ayudawp_euw_trader_address" rows="4" class="large-text" placeholder="%1$s">%2$s</textarea>',
+		esc_attr__( 'Acme Ltd., 123 Example Street, 28001 Madrid, Spain', 'eu-withdrawal-compliance' ),
+		esc_textarea( $value )
+	);
+
+	if ( class_exists( 'WooCommerce' ) ) {
+		echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Postal address the consumer sends the withdrawal to, shown in the Annex I.B model form. Leave empty to use your WooCommerce store address, or fill it in to override it (for example, a dedicated returns address).', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+	} else {
+		echo '<p class="description">' . wp_kses( __( '<strong>Required for the model form.</strong> Postal address the consumer sends the withdrawal to. Annex I.B of Directive 2011/83/EU requires the trader’s full address. Without WooCommerce there is no store address to fall back on, so enter it here or the form will show a placeholder instead.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+	}
+}
+
+/**
  * Trader phone field callback.
  */
 function ayudawp_euw_field_trader_phone_callback() {
@@ -837,10 +909,11 @@ function ayudawp_euw_field_excluded_notice_enabled_callback() {
  * Render the title+body editor for a given excluded-notice status.
  *
  * Outputs the input + textarea pair and a single description so the admin
- * sees one cohesive editor per status (digital content or other Article 16
- * exception). Reused by the two status-specific callbacks below.
+ * sees one cohesive editor per status (digital content, Article 16(l) dated
+ * services or other Article 16 exception). Reused by the three status-specific
+ * callbacks below.
  *
- * @param string $status Either 'art16m_digital' or 'art16_other'.
+ * @param string $status One of 'art16m_digital', 'art16l_accommodation' or 'art16_other'.
  */
 function ayudawp_euw_render_excluded_notice_status_editor( $status ) {
 
@@ -849,7 +922,7 @@ function ayudawp_euw_render_excluded_notice_status_editor( $status ) {
 		return;
 	}
 
-	if ( ! in_array( $status, array( 'art16m_digital', 'art16_other' ), true ) ) {
+	if ( ! ayudawp_euw_is_excluded_status( $status ) ) {
 		return;
 	}
 
@@ -896,6 +969,14 @@ function ayudawp_euw_render_excluded_notice_status_editor( $status ) {
 function ayudawp_euw_field_excluded_notice_digital_callback() {
 
 	ayudawp_euw_render_excluded_notice_status_editor( 'art16m_digital' );
+}
+
+/**
+ * Excluded-notice dated-services (Art. 16(l)) editor callback.
+ */
+function ayudawp_euw_field_excluded_notice_accommodation_callback() {
+
+	ayudawp_euw_render_excluded_notice_status_editor( 'art16l_accommodation' );
 }
 
 /**

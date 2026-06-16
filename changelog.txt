@@ -3,6 +3,10 @@ EU Withdrawal Compliance — Full changelog
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
 
+= 1.9.0 =
+* New: Trader postal address field in Settings — the address shown in the Annex I.B model withdrawal form, where the consumer sends the withdrawal. Annex I.B requires the trader's full address, but until now it was only read from the WooCommerce store address, so sites without WooCommerce (for example, issuing contracts from a CRM) were left with an empty address placeholder. The field closes that gap and also lets WooCommerce shops override the store address with a dedicated returns address; left empty, it falls back to the WooCommerce store address as before.
+* New: Dedicated Article 16(l) exclusion status for dated services — accommodation other than residential, transport of goods, car rental, catering or leisure activities with a specific date or performance period. Previously covered textually under the generic "other Article 16 exception", they now have their own dropdown option for products and categories and their own editable product-page notice citing Art. 16(l), so a hotel night or a dated tour is described separately from a perishable or custom-made item.
+
 = 1.8.1 =
 * Fix: the "View in admin" link in the new-request notification email reached the shop manager empty. The email is composed during the customer's public submission, so WordPress checked the edit permission against the customer (who has none) instead of the recipient and returned no URL. The link is now built directly from the request ID, so it always opens the request in wp-admin; visitors without permission are still stopped by WordPress when they open it.
 
