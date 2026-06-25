@@ -25,6 +25,90 @@ function ayudawp_euw_legal_conditions_text() {
 }
 
 /**
+ * Default intro paragraph shown above the public withdrawal form.
+ *
+ * Single source of truth so the settings editor pre-fills the textarea with the
+ * same copy used when the merchant has not customised it.
+ *
+ * @return string
+ */
+function ayudawp_euw_form_intro_default() {
+
+	return __( 'Use this form to exercise your withdrawal right under applicable EU consumer protection law. Submitting it registers your request and we will confirm by email; it does not by itself mean the withdrawal is accepted.', 'eu-withdrawal-compliance' );
+}
+
+/**
+ * Default text of the optional "bought as a consumer" self-declaration.
+ *
+ * @return string
+ */
+function ayudawp_euw_consumer_check_default_text() {
+
+	return __( 'I confirm that I made this purchase as a consumer, that is, as a natural person acting for purposes outside my trade, business or profession.', 'eu-withdrawal-compliance' );
+}
+
+/**
+ * Whether a form field was flagged invalid on the previous submission.
+ *
+ * @param string             $field  Field key.
+ * @param array<int, string> $errors Field keys that failed validation.
+ * @return string The error CSS class (with a leading space) or an empty string.
+ */
+function ayudawp_euw_field_error_class( $field, $errors ) {
+
+	return in_array( $field, (array) $errors, true ) ? ' ayudawp-euw-field--error' : '';
+}
+
+/**
+ * Value for a field's aria-invalid attribute on the previous submission.
+ *
+ * @param string             $field  Field key.
+ * @param array<int, string> $errors Field keys that failed validation.
+ * @return string 'true' or 'false'.
+ */
+function ayudawp_euw_field_aria_invalid( $field, $errors ) {
+
+	return in_array( $field, (array) $errors, true ) ? 'true' : 'false';
+}
+
+/**
+ * Print the inline, per-field error note when a field failed validation.
+ *
+ * Keeps the feedback next to the field that needs fixing (a red highlight plus a
+ * short reason) instead of stacking every message at the top of the form.
+ *
+ * @param string             $field      Field key.
+ * @param array<int, string> $errors     Field keys that failed validation.
+ * @param string             $error_code The active error code ('fields', 'email', ...).
+ */
+function ayudawp_euw_print_field_error( $field, $errors, $error_code ) {
+
+	if ( ! in_array( $field, (array) $errors, true ) ) {
+		return;
+	}
+
+	if ( 'email' === $error_code ) {
+		$message = ( 'email' === $field ) ? __( 'Enter a valid email address.', 'eu-withdrawal-compliance' ) : '';
+	} elseif ( 'fields' === $error_code ) {
+		$message = in_array( $field, array( 'privacy', 'consumer' ), true )
+			? __( 'Please tick this box to continue.', 'eu-withdrawal-compliance' )
+			: __( 'This field is required.', 'eu-withdrawal-compliance' );
+	} else {
+		// order / status / expired: the notice above the form already explains it.
+		$message = '';
+	}
+
+	if ( '' === $message ) {
+		return;
+	}
+
+	printf(
+		'<span class="ayudawp-euw-field-error" role="alert">%s</span>',
+		esc_html( $message )
+	);
+}
+
+/**
  * Render the withdrawal form HTML directly to output.
  *
  * This function echoes the form markup. Callers that need a string (e.g. the
@@ -47,13 +131,14 @@ function ayudawp_euw_render_form( $atts = array() ) {
 	$atts = wp_parse_args(
 		$atts,
 		array(
-			'order_id' => '',
-			'email'    => '',
-			'name'     => '',
-			'date'     => '',
-			'scope'    => '',
-			'details'  => '',
-			'lock'     => false,
+			'order_id'       => '',
+			'email'          => '',
+			'name'           => '',
+			'date'           => '',
+			'scope'          => '',
+			'details'        => '',
+			'lock'           => false,
+			'consumer_check' => '',
 		)
 	);
 
@@ -76,6 +161,7 @@ function ayudawp_euw_render_form( $atts = array() ) {
 	// 'ayudawp_euw_form_feedback' nonce to the URL.
 	$success = false;
 	$error   = '';
+	$errors  = array();
 
 	if ( isset( $_GET['_wpnonce'] )
 		&& wp_verify_nonce(
@@ -92,7 +178,7 @@ function ayudawp_euw_render_form( $atts = array() ) {
 
 	if ( $success ) {
 		?>
-		<div class="ayudawp-euw-wrapper">
+		<div class="ayudawp-euw-wrapper ayudawp-euw-wrapper--feedback" id="ayudawp-euw-form">
 			<div class="ayudawp-euw-notice ayudawp-euw-notice--success" role="status">
 				<p><?php esc_html_e( 'We have received your withdrawal request and sent a confirmation email. Your request will be reviewed against the legal deadlines and conditions before it is accepted.', 'eu-withdrawal-compliance' ); ?></p>
 			</div>
@@ -157,13 +243,17 @@ function ayudawp_euw_render_form( $atts = array() ) {
 				}
 			}
 
+			if ( isset( $recovered['_invalid'] ) && is_array( $recovered['_invalid'] ) ) {
+				$errors = $recovered['_invalid'];
+			}
+
 			$lock = false;
 		}
 	}
 
 	$lock_attr = $lock ? 'readonly' : '';
 	?>
-	<div class="ayudawp-euw-wrapper">
+	<div class="ayudawp-euw-wrapper" id="ayudawp-euw-form">
 
 		<?php if ( $error ) : ?>
 			<div class="ayudawp-euw-notice ayudawp-euw-notice--error" role="alert">
@@ -171,14 +261,22 @@ function ayudawp_euw_render_form( $atts = array() ) {
 			</div>
 		<?php endif; ?>
 
-		<p class="ayudawp-euw-intro">
-			<?php
-			esc_html_e(
-				'Use this form to exercise your withdrawal right under applicable EU consumer protection law. Submitting it registers your request and we will confirm by email; it does not by itself mean the withdrawal is accepted.',
-				'eu-withdrawal-compliance'
-			);
+		<?php
+		// Intro paragraph: editable in Settings and hideable via its toggle. Empty
+		// text falls back to the bundled default; unticking the toggle hides the
+		// paragraph entirely (e.g. when the page already explains the withdrawal
+		// above the shortcode). The legal note below stays fixed.
+		$intro_enabled = 'yes' === get_option( 'ayudawp_euw_form_intro_enabled', 'yes' );
+		$intro_text    = (string) get_option( 'ayudawp_euw_form_intro_text', '' );
+
+		if ( '' === trim( $intro_text ) ) {
+			$intro_text = ayudawp_euw_form_intro_default();
+		}
+
+		if ( $intro_enabled && '' !== trim( $intro_text ) ) :
 			?>
-		</p>
+			<p class="ayudawp-euw-intro"><?php echo esc_html( $intro_text ); ?></p>
+		<?php endif; ?>
 
 		<p class="ayudawp-euw-legal-note">
 			<?php echo esc_html( ayudawp_euw_legal_conditions_text() ); ?>
@@ -198,21 +296,24 @@ function ayudawp_euw_render_form( $atts = array() ) {
 				<input type="text" id="ayudawp_euw_website" name="ayudawp_euw_website" tabindex="-1" autocomplete="off">
 			</div>
 
-			<div class="ayudawp-euw-field">
+			<div class="ayudawp-euw-field<?php echo esc_attr( ayudawp_euw_field_error_class( 'name', $errors ) ); ?>">
 				<label for="ayudawp_euw_name"><?php esc_html_e( 'Full name', 'eu-withdrawal-compliance' ); ?> <span class="ayudawp-euw-required">*</span></label>
-				<input type="text" id="ayudawp_euw_name" name="ayudawp_euw_name" value="<?php echo esc_attr( $prefill['name'] ); ?>" <?php echo esc_attr( $lock_attr ); ?> required>
+				<input type="text" id="ayudawp_euw_name" name="ayudawp_euw_name" value="<?php echo esc_attr( $prefill['name'] ); ?>" aria-invalid="<?php echo esc_attr( ayudawp_euw_field_aria_invalid( 'name', $errors ) ); ?>" <?php echo esc_attr( $lock_attr ); ?> required>
+				<?php ayudawp_euw_print_field_error( 'name', $errors, $error ); ?>
 			</div>
 
-			<div class="ayudawp-euw-field">
+			<div class="ayudawp-euw-field<?php echo esc_attr( ayudawp_euw_field_error_class( 'email', $errors ) ); ?>">
 				<label for="ayudawp_euw_email"><?php esc_html_e( 'Email used in the order', 'eu-withdrawal-compliance' ); ?> <span class="ayudawp-euw-required">*</span></label>
-				<input type="email" id="ayudawp_euw_email" name="ayudawp_euw_email" value="<?php echo esc_attr( $prefill['email'] ); ?>" <?php echo esc_attr( $lock_attr ); ?> required>
+				<input type="email" id="ayudawp_euw_email" name="ayudawp_euw_email" value="<?php echo esc_attr( $prefill['email'] ); ?>" aria-invalid="<?php echo esc_attr( ayudawp_euw_field_aria_invalid( 'email', $errors ) ); ?>" <?php echo esc_attr( $lock_attr ); ?> required>
 				<small class="ayudawp-euw-help"><?php esc_html_e( 'The withdrawal acknowledgement will be sent to this address.', 'eu-withdrawal-compliance' ); ?></small>
+				<?php ayudawp_euw_print_field_error( 'email', $errors, $error ); ?>
 			</div>
 
-			<div class="ayudawp-euw-field">
+			<div class="ayudawp-euw-field<?php echo esc_attr( ayudawp_euw_field_error_class( 'order', $errors ) ); ?>">
 				<label for="ayudawp_euw_order"><?php esc_html_e( 'Order number', 'eu-withdrawal-compliance' ); ?> <span class="ayudawp-euw-required">*</span></label>
-				<input type="text" id="ayudawp_euw_order" name="ayudawp_euw_order" value="<?php echo esc_attr( $prefill['order'] ); ?>" <?php echo esc_attr( $lock_attr ); ?> required>
+				<input type="text" id="ayudawp_euw_order" name="ayudawp_euw_order" value="<?php echo esc_attr( $prefill['order'] ); ?>" aria-invalid="<?php echo esc_attr( ayudawp_euw_field_aria_invalid( 'order', $errors ) ); ?>" <?php echo esc_attr( $lock_attr ); ?> required>
 				<small class="ayudawp-euw-help"><?php esc_html_e( 'You can find it in the confirmation email we sent you.', 'eu-withdrawal-compliance' ); ?></small>
+				<?php ayudawp_euw_print_field_error( 'order', $errors, $error ); ?>
 			</div>
 
 			<div class="ayudawp-euw-field">
@@ -235,12 +336,46 @@ function ayudawp_euw_render_form( $atts = array() ) {
 			</div>
 
 			<?php
+			// Optional B2B self-declaration. Shown when enabled globally or forced
+			// on via the shortcode attribute; integrators can override per request
+			// (e.g. only for VIES-verified buyers) through the filter.
+			$consumer_att = isset( $atts['consumer_check'] ) ? sanitize_key( (string) $atts['consumer_check'] ) : '';
+
+			if ( 'yes' === $consumer_att ) {
+				$show_consumer = true;
+			} elseif ( 'no' === $consumer_att ) {
+				$show_consumer = false;
+			} else {
+				$show_consumer = ( 'yes' === get_option( 'ayudawp_euw_consumer_check_enabled', 'no' ) );
+			}
+
+			$show_consumer = (bool) apply_filters( 'ayudawp_euw_show_consumer_check', $show_consumer, $prefill );
+
+			if ( $show_consumer ) :
+				$consumer_text = (string) get_option( 'ayudawp_euw_consumer_check_text', '' );
+
+				if ( '' === trim( $consumer_text ) ) {
+					$consumer_text = ayudawp_euw_consumer_check_default_text();
+				}
+				?>
+				<div class="ayudawp-euw-field ayudawp-euw-field--checkbox<?php echo esc_attr( ayudawp_euw_field_error_class( 'consumer', $errors ) ); ?>">
+					<label for="ayudawp_euw_consumer">
+						<input type="checkbox" id="ayudawp_euw_consumer" name="ayudawp_euw_consumer" value="1" aria-invalid="<?php echo esc_attr( ayudawp_euw_field_aria_invalid( 'consumer', $errors ) ); ?>" required>
+						<span><?php echo esc_html( $consumer_text ); ?></span>
+					</label>
+					<?php ayudawp_euw_print_field_error( 'consumer', $errors, $error ); ?>
+				</div>
+				<?php
+			endif;
+			?>
+
+			<?php
 			$privacy_policy = get_option( 'wp_page_for_privacy_policy' );
 			$privacy_url    = $privacy_policy ? get_permalink( $privacy_policy ) : '';
 			?>
-			<div class="ayudawp-euw-field ayudawp-euw-field--checkbox">
+			<div class="ayudawp-euw-field ayudawp-euw-field--checkbox<?php echo esc_attr( ayudawp_euw_field_error_class( 'privacy', $errors ) ); ?>">
 				<label for="ayudawp_euw_privacy">
-					<input type="checkbox" id="ayudawp_euw_privacy" name="ayudawp_euw_privacy" value="1" required>
+					<input type="checkbox" id="ayudawp_euw_privacy" name="ayudawp_euw_privacy" value="1" aria-invalid="<?php echo esc_attr( ayudawp_euw_field_aria_invalid( 'privacy', $errors ) ); ?>" required>
 					<span>
 						<?php
 						if ( $privacy_url ) {
@@ -264,7 +399,23 @@ function ayudawp_euw_render_form( $atts = array() ) {
 						?>
 					</span>
 				</label>
+				<?php ayudawp_euw_print_field_error( 'privacy', $errors, $error ); ?>
 			</div>
+
+			<?php
+			/**
+			 * Fires inside the form, right before the submit button.
+			 *
+			 * Use it to render an anti-spam / captcha widget or an extra
+			 * informational field: anything echoed here is posted with the form
+			 * and can be rejected through the `ayudawp_euw_validation_result`
+			 * filter. The required legal fields above cannot be removed.
+			 *
+			 * @param array $prefill Current field values being rendered.
+			 * @param bool  $lock    Whether order-derived fields are read-only.
+			 */
+			do_action( 'ayudawp_euw_form_before_submit', $prefill, $lock );
+			?>
 
 			<div class="ayudawp-euw-submit">
 				<button type="submit" class="ayudawp-euw-button"><?php esc_html_e( 'Continue', 'eu-withdrawal-compliance' ); ?></button>
@@ -319,7 +470,7 @@ function ayudawp_euw_render_confirmation( $token, $data ) {
 		: __( 'Full order', 'eu-withdrawal-compliance' );
 
 	?>
-	<div class="ayudawp-euw-wrapper">
+	<div class="ayudawp-euw-wrapper" id="ayudawp-euw-form">
 
 		<h2 class="ayudawp-euw-confirm-title"><?php esc_html_e( 'Review and confirm your withdrawal', 'eu-withdrawal-compliance' ); ?></h2>
 
@@ -372,7 +523,7 @@ function ayudawp_euw_render_confirmation( $token, $data ) {
 			<?php wp_nonce_field( 'ayudawp_euw_confirm_action', 'ayudawp_euw_confirm_nonce' ); ?>
 
 			<div class="ayudawp-euw-submit ayudawp-euw-confirm-actions">
-				<a class="ayudawp-euw-button ayudawp-euw-button--secondary" href="<?php echo esc_url( add_query_arg( 'ayudawp_euw_edit', $token, remove_query_arg( 'ayudawp_euw_confirm' ) ) ); ?>"><?php esc_html_e( 'Edit data', 'eu-withdrawal-compliance' ); ?></a>
+				<a class="ayudawp-euw-button ayudawp-euw-button--secondary" href="<?php echo esc_url( add_query_arg( 'ayudawp_euw_edit', $token, remove_query_arg( 'ayudawp_euw_confirm' ) ) . '#ayudawp-euw-form' ); ?>"><?php esc_html_e( 'Edit data', 'eu-withdrawal-compliance' ); ?></a>
 				<button type="submit" class="ayudawp-euw-button"><?php esc_html_e( 'Confirm withdrawal', 'eu-withdrawal-compliance' ); ?></button>
 			</div>
 		</form>
@@ -391,10 +542,11 @@ function ayudawp_euw_get_error_message( $code ) {
 	$messages = array(
 		'nonce'   => __( 'Security check failed. Please refresh the page and try again.', 'eu-withdrawal-compliance' ),
 		'spam'    => __( 'Your request looks like spam and was rejected.', 'eu-withdrawal-compliance' ),
-		'fields'  => __( 'Some required fields are missing. Please fill them in.', 'eu-withdrawal-compliance' ),
+		'fields'  => __( 'Please complete the fields highlighted below.', 'eu-withdrawal-compliance' ),
 		'email'   => __( 'The email address is not valid.', 'eu-withdrawal-compliance' ),
 		'order'   => __( 'We could not match this email with the order number provided.', 'eu-withdrawal-compliance' ),
 		'status'  => __( 'This order is not eligible for withdrawal because of its current order status. If you believe this is a mistake, please contact us.', 'eu-withdrawal-compliance' ),
+		'expired' => __( 'The withdrawal period for this order has passed. If you believe this is a mistake, please contact us.', 'eu-withdrawal-compliance' ),
 		'session' => __( 'Your confirmation link has expired or was already used. Please fill in the form again.', 'eu-withdrawal-compliance' ),
 		'general' => __( 'An error occurred. Please try again later.', 'eu-withdrawal-compliance' ),
 	);

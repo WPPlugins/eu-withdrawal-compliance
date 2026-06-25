@@ -73,18 +73,38 @@ function ayudawp_euw_enqueue_frontend() {
 add_action( 'wp_enqueue_scripts', 'ayudawp_euw_enqueue_frontend' );
 
 /**
- * Enqueue the excluded-product notice CSS on single product pages that need it.
+ * Enqueue the excluded-product notice stylesheet (and its dashicons dependency).
  *
- * Dashicons is enqueued alongside because the front-end does not load it by
- * default and the notice uses a dashicon glyph. The product ID is resolved
- * via the queried object instead of the `$product` global because the
- * global isn't populated yet when `wp_enqueue_scripts` fires.
+ * Shared by the automatic single-product enqueue and the
+ * `[ayudawp_withdrawal_excluded_notice]` shortcode, so the notice is styled
+ * wherever it ends up being printed. Dashicons is enqueued alongside because
+ * the front-end does not load it by default and the notice uses a dashicon
+ * glyph.
+ */
+function ayudawp_euw_enqueue_excluded_notice_styles() {
+
+	wp_enqueue_style( 'dashicons' );
+
+	wp_enqueue_style(
+		'ayudawp-euw-excluded-notice',
+		AYUDAWP_EUW_URL . 'assets/css/excluded-notice.css',
+		array( 'dashicons' ),
+		AYUDAWP_EUW_VERSION
+	);
+}
+
+/**
+ * Enqueue the excluded-product notice CSS where the notice can appear.
+ *
+ * Two cases are covered: the standard WooCommerce single product page (only
+ * when that product is actually excluded, to avoid loading CSS for nothing),
+ * and any singular content carrying the `[ayudawp_withdrawal_excluded_notice]`
+ * shortcode, which is how page builders that bypass the single-product hook
+ * place the notice. The product ID is resolved via the queried object instead
+ * of the `$product` global because the global isn't populated yet when
+ * `wp_enqueue_scripts` fires.
  */
 function ayudawp_euw_enqueue_excluded_notice_assets() {
-
-	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
-		return;
-	}
 
 	if ( ! function_exists( 'ayudawp_euw_excluded_notice_is_enabled' )
 		|| ! ayudawp_euw_excluded_notice_is_enabled()
@@ -96,27 +116,32 @@ function ayudawp_euw_enqueue_excluded_notice_assets() {
 		return;
 	}
 
-	$product_id = (int) get_queried_object_id();
-	$product    = $product_id ? wc_get_product( $product_id ) : null;
+	// Case 1 — standard single product page: only load when this product is
+	// on an excluded status.
+	if ( function_exists( 'is_product' ) && is_product() ) {
 
-	if ( ! $product instanceof WC_Product ) {
+		$product_id = (int) get_queried_object_id();
+
+		if ( $product_id
+			&& function_exists( 'ayudawp_euw_is_product_excluded' )
+			&& ayudawp_euw_is_product_excluded( $product_id )
+		) {
+			ayudawp_euw_enqueue_excluded_notice_styles();
+		}
+
 		return;
 	}
 
-	if ( ! function_exists( 'ayudawp_euw_is_product_excluded' )
-		|| ! ayudawp_euw_is_product_excluded( (int) $product->get_id() )
-	) {
-		return;
+	// Case 2 — any singular content that drops the shortcode into its body
+	// (a plain page, or a builder that stores the shortcode in post_content).
+	if ( is_singular() ) {
+
+		$post = get_post();
+
+		if ( $post && has_shortcode( $post->post_content, 'ayudawp_withdrawal_excluded_notice' ) ) {
+			ayudawp_euw_enqueue_excluded_notice_styles();
+		}
 	}
-
-	wp_enqueue_style( 'dashicons' );
-
-	wp_enqueue_style(
-		'ayudawp-euw-excluded-notice',
-		AYUDAWP_EUW_URL . 'assets/css/excluded-notice.css',
-		array( 'dashicons' ),
-		AYUDAWP_EUW_VERSION
-	);
 }
 add_action( 'wp_enqueue_scripts', 'ayudawp_euw_enqueue_excluded_notice_assets' );
 

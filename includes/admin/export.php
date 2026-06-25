@@ -41,7 +41,7 @@ function ayudawp_euw_register_export_page() {
 		'edit.php?post_type=ayudawp_withdrawal',
 		__( 'Export withdrawals', 'eu-withdrawal-compliance' ),
 		__( 'Export withdrawals', 'eu-withdrawal-compliance' ),
-		'edit_posts',
+		'edit_ayudawp_withdrawals',
 		'ayudawp-euw-export',
 		'ayudawp_euw_render_export_page'
 	);
@@ -53,7 +53,7 @@ add_action( 'admin_menu', 'ayudawp_euw_register_export_page' );
  */
 function ayudawp_euw_render_export_page() {
 
-	if ( ! current_user_can( 'edit_posts' ) ) {
+	if ( ! current_user_can( 'edit_ayudawp_withdrawals' ) ) {
 		wp_die( esc_html__( 'You are not allowed to access this page.', 'eu-withdrawal-compliance' ) );
 	}
 
@@ -120,7 +120,7 @@ function ayudawp_euw_render_export_page() {
  */
 function ayudawp_euw_export_csv() {
 
-	if ( ! current_user_can( 'edit_posts' ) ) {
+	if ( ! current_user_can( 'edit_ayudawp_withdrawals' ) ) {
 		wp_die( esc_html__( 'You are not allowed to export withdrawal requests.', 'eu-withdrawal-compliance' ) );
 	}
 

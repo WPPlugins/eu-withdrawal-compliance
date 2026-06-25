@@ -61,7 +61,7 @@ function ayudawp_euw_handle_bulk_actions( $redirect_to, $action, $post_ids ) {
 	// below. A hand-picked selection export never includes PII.
 	if ( 'ayudawp_euw_export_csv' === $action ) {
 
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! current_user_can( 'edit_ayudawp_withdrawals' ) ) {
 			return $redirect_to;
 		}
 
@@ -95,7 +95,7 @@ function ayudawp_euw_handle_bulk_actions( $redirect_to, $action, $post_ids ) {
 		return $redirect_to;
 	}
 
-	if ( ! current_user_can( 'edit_posts' ) ) {
+	if ( ! current_user_can( 'edit_ayudawp_withdrawals' ) ) {
 		return $redirect_to;
 	}
 

@@ -10,6 +10,70 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Default bodies for the status-change emails.
+ *
+ * Single source of truth for the bundled wording, reused by the settings
+ * editor (to pre-fill the textareas) and by the sender below (as the fallback
+ * when the admin leaves a field empty).
+ *
+ * @return array<string, string>
+ */
+function ayudawp_euw_status_email_defaults() {
+
+	return array(
+		'accepted'  => __( 'We have accepted your withdrawal request. We will proceed with the refund according to the legal deadline.', 'eu-withdrawal-compliance' ),
+		'rejected'  => __( 'We have reviewed your withdrawal request and unfortunately we cannot accept it.', 'eu-withdrawal-compliance' ),
+		'completed' => __( 'Your withdrawal has been processed and the refund issued. The funds may take a few business days to appear in your account.', 'eu-withdrawal-compliance' ),
+	);
+}
+
+/**
+ * Run a wp_mail() call with the plugin's configured From name/address applied.
+ *
+ * The wp_mail_from / wp_mail_from_name filters are global, so (like WooCommerce)
+ * we add them just before sending and remove them right after, to avoid leaking
+ * the override onto unrelated site emails. Each override is skipped when its
+ * setting is empty, preserving the site default and the previous behaviour.
+ *
+ * @param callable $send Callback that performs the wp_mail() call and returns its result.
+ * @return mixed Whatever $send returns (wp_mail()'s boolean).
+ */
+function ayudawp_euw_with_sender( $send ) {
+
+	$from_name  = trim( (string) get_option( 'ayudawp_euw_from_name', '' ) );
+	$from_email = trim( (string) get_option( 'ayudawp_euw_from_email', '' ) );
+
+	$name_filter  = null;
+	$email_filter = null;
+
+	if ( '' !== $from_name ) {
+		$name_filter = static function () use ( $from_name ) {
+			return $from_name;
+		};
+		add_filter( 'wp_mail_from_name', $name_filter );
+	}
+
+	if ( '' !== $from_email && is_email( $from_email ) ) {
+		$email_filter = static function () use ( $from_email ) {
+			return $from_email;
+		};
+		add_filter( 'wp_mail_from', $email_filter );
+	}
+
+	$result = call_user_func( $send );
+
+	if ( $name_filter ) {
+		remove_filter( 'wp_mail_from_name', $name_filter );
+	}
+
+	if ( $email_filter ) {
+		remove_filter( 'wp_mail_from', $email_filter );
+	}
+
+	return $result;
+}
+
+/**
  * Send the acknowledgement of receipt to the customer.
  *
  * This email is the durable-medium acknowledgement required by Article 11a(4)
@@ -95,7 +159,11 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
 
 	$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
 
-	return wp_mail( $email, $subject, $message, $headers );
+	return ayudawp_euw_with_sender(
+		static function () use ( $email, $subject, $message, $headers ) {
+			return wp_mail( $email, $subject, $message, $headers );
+		}
+	);
 }
 
 /**
@@ -112,10 +180,25 @@ function ayudawp_euw_send_customer_email( $email, $name, $order, $scope, $receip
  */
 function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, $details, $excluded_items = array(), $deadline_ts = 0 ) {
 
-	$admin_email = get_option( 'ayudawp_euw_notify_email', get_option( 'admin_email' ) );
+	$notify_option = (string) get_option( 'ayudawp_euw_notify_email', get_option( 'admin_email' ) );
 
-	if ( empty( $admin_email ) || ! is_email( $admin_email ) ) {
-		$admin_email = get_option( 'admin_email' );
+	// The notification option may hold several comma-separated recipients.
+	// Validate each and drop the invalid ones; if none survive, fall back to the
+	// site admin email so a request is never silently un-notified. wp_mail()
+	// accepts the resulting array of recipients directly.
+	$admin_email = array();
+
+	foreach ( explode( ',', $notify_option ) as $candidate ) {
+
+		$candidate = sanitize_email( trim( $candidate ) );
+
+		if ( '' !== $candidate && is_email( $candidate ) ) {
+			$admin_email[] = $candidate;
+		}
+	}
+
+	if ( empty( $admin_email ) ) {
+		$admin_email = array( get_option( 'admin_email' ) );
 	}
 
 	$site_name = get_bloginfo( 'name' );
@@ -175,7 +258,29 @@ function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, 
 	$lines[] = __( 'View in admin:', 'eu-withdrawal-compliance' );
 	$lines[] = $edit_link;
 
-	$message = implode( "\r\n", $lines );
+	/**
+	 * Filter the lines of the admin notification email before they are joined.
+	 *
+	 * Each entry is one plain-text line, so integrators can add, remove or
+	 * reorder lines to customise the notification without rebuilding the email.
+	 *
+	 * @param array $lines   Lines of the notification body.
+	 * @param array $context Request context: post_id, name, email, order, scope, details.
+	 */
+	$lines = apply_filters(
+		'ayudawp_euw_admin_email_lines',
+		$lines,
+		array(
+			'post_id' => (int) $post_id,
+			'name'    => $name,
+			'email'   => $email,
+			'order'   => $order,
+			'scope'   => $scope,
+			'details' => $details,
+		)
+	);
+
+	$message = implode( "\r\n", (array) $lines );
 
 	// Sanitize the Reply-To header values to prevent CRLF header injection.
 	$clean_name  = sanitize_text_field( $name );
@@ -187,7 +292,11 @@ function ayudawp_euw_send_admin_email( $post_id, $name, $email, $order, $scope, 
 		$headers[] = sprintf( 'Reply-To: %s <%s>', $clean_name, $clean_email );
 	}
 
-	wp_mail( $admin_email, $subject, $message, $headers );
+	ayudawp_euw_with_sender(
+		static function () use ( $admin_email, $subject, $message, $headers ) {
+			return wp_mail( $admin_email, $subject, $message, $headers );
+		}
+	);
 }
 
 /**
@@ -224,14 +333,18 @@ function ayudawp_euw_send_status_email( $email, $name, $order, $status, $comment
 		),
 	);
 
-	$bodies = array(
-		'accepted'  => __( 'We have accepted your withdrawal request. We will proceed with the refund according to the legal deadline.', 'eu-withdrawal-compliance' ),
-		'rejected'  => __( 'We have reviewed your withdrawal request and unfortunately we cannot accept it.', 'eu-withdrawal-compliance' ),
-		'completed' => __( 'Your withdrawal has been processed and the refund issued. The funds may take a few business days to appear in your account.', 'eu-withdrawal-compliance' ),
-	);
-
 	if ( ! isset( $subjects[ $status ] ) ) {
 		return;
+	}
+
+	// Admins can override each status body in Settings; an empty field falls back
+	// to the bundled default. The order number and sign-off below are always
+	// appended in code, so the editable text is only the lead paragraph.
+	$defaults = ayudawp_euw_status_email_defaults();
+	$body     = (string) get_option( 'ayudawp_euw_status_email_body_' . $status, '' );
+
+	if ( '' === trim( $body ) ) {
+		$body = $defaults[ $status ];
 	}
 
 	$lines = array(
@@ -241,7 +354,7 @@ function ayudawp_euw_send_status_email( $email, $name, $order, $status, $comment
 			$name
 		),
 		'',
-		$bodies[ $status ],
+		$body,
 		'',
 		sprintf( '%s: %s', __( 'Order', 'eu-withdrawal-compliance' ), $order ),
 	);
@@ -263,5 +376,9 @@ function ayudawp_euw_send_status_email( $email, $name, $order, $status, $comment
 
 	$headers = array( 'Content-Type: text/plain; charset=UTF-8' );
 
-	wp_mail( $email, $subjects[ $status ], $message, $headers );
+	ayudawp_euw_with_sender(
+		static function () use ( $email, $subjects, $status, $message, $headers ) {
+			return wp_mail( $email, $subjects[ $status ], $message, $headers );
+		}
+	);
 }

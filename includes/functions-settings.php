@@ -40,7 +40,7 @@ function ayudawp_euw_register_settings() {
 		'ayudawp_euw_notify_email',
 		array(
 			'type'              => 'string',
-			'sanitize_callback' => 'sanitize_email',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_email_list',
 			'default'           => get_option( 'admin_email' ),
 		)
 	);
@@ -142,6 +142,14 @@ function ayudawp_euw_register_settings() {
 		'ayudawp_euw_grace_days',
 		__( 'Grace days', 'eu-withdrawal-compliance' ),
 		'ayudawp_euw_field_grace_days_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_deadline_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_deadline_mode',
+		__( 'Deadline enforcement', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_deadline_mode_callback',
 		'ayudawp-euw-settings',
 		'ayudawp_euw_deadline_section'
 	);
@@ -296,6 +304,133 @@ function ayudawp_euw_register_settings() {
 		)
 	);
 
+	// Withdrawal deadline enforcement mode (advisory by default; strict re-enables the gate).
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_deadline_mode',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_deadline_mode',
+			'default'           => 'advisory',
+		)
+	);
+
+	// Trader contact email shown in the Annex I.B model form.
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_trader_email',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_email',
+			'default'           => '',
+		)
+	);
+
+	// Email sender overrides, applied only to this plugin's own emails.
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_from_name',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_text_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_from_email',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_email',
+			'default'           => '',
+		)
+	);
+
+	// Editable bodies for the status-change emails (empty falls back to default).
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_status_email_body_accepted',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_status_email_body_rejected',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_status_email_body_completed',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+
+	// Public-form intro text: toggle plus editable copy (the legal note stays fixed).
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_form_intro_enabled',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'yes',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_form_intro_text',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+
+	// Optional B2B self-declaration checkbox on the public form (off by default).
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_consumer_check_enabled',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'no',
+		)
+	);
+
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_consumer_check_text',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sanitize_textarea_field',
+			'default'           => '',
+		)
+	);
+
+	// Roles (besides administrator) allowed to view and manage requests.
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_manager_roles',
+		array(
+			'type'              => 'array',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_manager_roles',
+			'default'           => array(),
+		)
+	);
+
 	// New sections (rendered after the existing General/Eligibility/Deadline/Exclusions sections).
 	add_settings_section(
 		'ayudawp_euw_consent_section',
@@ -351,6 +486,14 @@ function ayudawp_euw_register_settings() {
 		'ayudawp_euw_annex_b_section'
 	);
 
+	add_settings_field(
+		'ayudawp_euw_trader_email',
+		__( 'Trader contact email', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_trader_email_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_annex_b_section'
+	);
+
 	add_settings_section(
 		'ayudawp_euw_excluded_notice_section',
 		__( 'Excluded products notice', 'eu-withdrawal-compliance' ),
@@ -391,6 +534,91 @@ function ayudawp_euw_register_settings() {
 	);
 
 	add_settings_section(
+		'ayudawp_euw_emails_section',
+		__( 'Withdrawal emails', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_emails_section_callback',
+		'ayudawp-euw-settings'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_from_name',
+		__( 'From name', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_from_name_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_emails_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_from_email',
+		__( 'From address', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_from_email_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_emails_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_status_email_body_accepted',
+		__( 'Accepted email text', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_status_email_accepted_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_emails_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_status_email_body_rejected',
+		__( 'Rejected email text', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_status_email_rejected_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_emails_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_status_email_body_completed',
+		__( 'Completed email text', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_status_email_completed_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_emails_section'
+	);
+
+	add_settings_section(
+		'ayudawp_euw_form_section',
+		__( 'Public withdrawal form', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_form_section_callback',
+		'ayudawp-euw-settings'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_form_intro_text',
+		__( 'Intro text', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_form_intro_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_form_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_consumer_check_enabled',
+		__( 'Consumer self-declaration', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_consumer_check_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_form_section'
+	);
+
+	add_settings_section(
+		'ayudawp_euw_permissions_section',
+		__( 'Permissions', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_permissions_section_callback',
+		'ayudawp-euw-settings'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_manager_roles',
+		__( 'Roles that manage requests', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_manager_roles_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_permissions_section'
+	);
+
+	add_settings_section(
 		'ayudawp_euw_link_visibility_section',
 		__( 'Withdrawal link visibility', 'eu-withdrawal-compliance' ),
 		'ayudawp_euw_link_visibility_section_callback',
@@ -411,6 +639,64 @@ function ayudawp_euw_sanitize_yes_no( $value ) {
 }
 
 /**
+ * Sanitize a comma-separated list of notification emails.
+ *
+ * Splits on commas, validates each address with is_email() and drops the
+ * invalid ones, so a typo in one address never discards the rest. Returns the
+ * cleaned addresses joined back with ", " (de-duplicated, case-insensitively);
+ * an empty result lets the notification fall back to the site admin email.
+ *
+ * @param mixed $value Submitted value (one address or a comma-separated list).
+ * @return string Comma-separated list of valid emails, possibly empty.
+ */
+function ayudawp_euw_sanitize_email_list( $value ) {
+
+	$emails = array();
+
+	foreach ( explode( ',', (string) $value ) as $candidate ) {
+
+		$candidate = sanitize_email( trim( $candidate ) );
+
+		if ( '' !== $candidate && is_email( $candidate ) ) {
+			$emails[ strtolower( $candidate ) ] = $candidate;
+		}
+	}
+
+	return implode( ', ', $emails );
+}
+
+/**
+ * Sanitize the manager-roles option to a list of valid, non-administrator roles.
+ *
+ * The administrator is always granted in code and is never stored here, so it
+ * can never be unticked and locked out.
+ *
+ * @param mixed $value Submitted value.
+ * @return array<int, string>
+ */
+function ayudawp_euw_sanitize_manager_roles( $value ) {
+
+	$value = is_array( $value ) ? $value : array();
+	$roles = function_exists( 'wp_roles' ) ? wp_roles()->roles : array();
+	$valid = array();
+
+	foreach ( $value as $slug ) {
+
+		$slug = sanitize_key( (string) $slug );
+
+		if ( '' === $slug || 'administrator' === $slug ) {
+			continue;
+		}
+
+		if ( isset( $roles[ $slug ] ) ) {
+			$valid[ $slug ] = $slug;
+		}
+	}
+
+	return array_values( $valid );
+}
+
+/**
  * Section description.
  */
 function ayudawp_euw_settings_section_callback() {
@@ -426,11 +712,11 @@ function ayudawp_euw_field_email_callback() {
 	$value = get_option( 'ayudawp_euw_notify_email', get_option( 'admin_email' ) );
 
 	printf(
-		'<input type="email" name="ayudawp_euw_notify_email" value="%s" class="regular-text">',
+		'<input type="email" name="ayudawp_euw_notify_email" value="%s" class="regular-text" multiple>',
 		esc_attr( $value )
 	);
 
-	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Address that receives a notification each time a customer submits a withdrawal request. Defaults to the site admin email if left empty.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Address that receives a notification each time a customer submits a withdrawal request. Separate several addresses with commas to notify more than one recipient. Defaults to the site admin email if left empty.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -579,6 +865,17 @@ function ayudawp_euw_sanitize_deadline_basis( $value ) {
 }
 
 /**
+ * Sanitize the deadline enforcement mode.
+ *
+ * @param mixed $value Submitted value.
+ * @return string Either 'advisory' (default) or 'strict'.
+ */
+function ayudawp_euw_sanitize_deadline_mode( $value ) {
+
+	return 'strict' === $value ? 'strict' : 'advisory';
+}
+
+/**
  * Deadline basis selector callback.
  */
 function ayudawp_euw_field_deadline_basis_callback() {
@@ -618,6 +915,32 @@ function ayudawp_euw_field_grace_days_callback() {
 	);
 
 	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Extra days added on top of the 14-day minimum when computing the advisory deadline flag. Useful when you offer a longer return window than required.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+}
+
+/**
+ * Deadline enforcement mode selector callback.
+ */
+function ayudawp_euw_field_deadline_mode_callback() {
+
+	$value = get_option( 'ayudawp_euw_deadline_mode', 'advisory' );
+
+	$options = array(
+		'advisory' => __( 'Advisory — never block, only flag late requests for manual review', 'eu-withdrawal-compliance' ),
+		'strict'   => __( 'Strict — hide the button and reject requests past the deadline plus grace days', 'eu-withdrawal-compliance' ),
+	);
+
+	echo '<select name="ayudawp_euw_deadline_mode" id="ayudawp_euw_deadline_mode">';
+	foreach ( $options as $key => $label ) {
+		printf(
+			'<option value="%1$s" %2$s>%3$s</option>',
+			esc_attr( $key ),
+			selected( $value, $key, false ),
+			esc_html( $label )
+		);
+	}
+	echo '</select>';
+
+	echo '<p class="description">' . wp_kses( __( '<strong>Recommended: Advisory.</strong> Because the legal 14-day period runs from delivery (which the shop cannot detect automatically), strict mode can turn away consumers still within their real window. Use it only when your catalogue and process make the order or completion date a reliable proxy.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -862,11 +1185,31 @@ function ayudawp_euw_field_trader_phone_callback() {
 	$value = (string) get_option( 'ayudawp_euw_trader_phone', '' );
 
 	printf(
-		'<input type="text" name="ayudawp_euw_trader_phone" value="%s" class="regular-text">',
-		esc_attr( $value )
+		'<input type="text" name="ayudawp_euw_trader_phone" value="%1$s" class="regular-text" placeholder="%2$s">',
+		esc_attr( $value ),
+		esc_attr__( '+34 600 123 456', 'eu-withdrawal-compliance' )
 	);
 
 	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Annex I.B includes a phone line in the trader address block — leave empty if you only want email contact.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+}
+
+/**
+ * Trader contact email field callback.
+ *
+ * Dedicated contact address shown in the Annex I.B model form. Read with
+ * priority over the (possibly multi-recipient) notification email, so the
+ * public model form can point consumers to a clean contact mailbox.
+ */
+function ayudawp_euw_field_trader_email_callback() {
+
+	$value = (string) get_option( 'ayudawp_euw_trader_email', '' );
+
+	printf(
+		'<input type="email" name="ayudawp_euw_trader_email" value="%s" class="regular-text">',
+		esc_attr( $value )
+	);
+
+	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Contact email shown in the Annex I.B model form. Leave empty to use the first notification address above, falling back to the site admin email.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**
@@ -1016,6 +1359,222 @@ function ayudawp_euw_link_visibility_section_callback() {
 	echo '</li>';
 
 	echo '</ol>';
+}
+
+/**
+ * Withdrawal emails section description.
+ */
+function ayudawp_euw_emails_section_callback() {
+
+	echo '<p>' . esc_html__( 'Customise who the plugin emails come from and the wording of the status-change messages your customers receive. Leave a field empty to keep the current default.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * From-name field callback.
+ */
+function ayudawp_euw_field_from_name_callback() {
+
+	$value = (string) get_option( 'ayudawp_euw_from_name', '' );
+
+	printf(
+		'<input type="text" name="ayudawp_euw_from_name" value="%1$s" class="regular-text" placeholder="%2$s">',
+		esc_attr( $value ),
+		esc_attr( get_bloginfo( 'name' ) )
+	);
+
+	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Sender name for the plugin’s emails (acknowledgement, admin notification, status updates). Leave empty to use the site default.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+}
+
+/**
+ * From-address field callback.
+ */
+function ayudawp_euw_field_from_email_callback() {
+
+	$value = (string) get_option( 'ayudawp_euw_from_email', '' );
+
+	printf(
+		'<input type="email" name="ayudawp_euw_from_email" value="%s" class="regular-text">',
+		esc_attr( $value )
+	);
+
+	echo '<p class="description">' . wp_kses( __( '<strong>Optional.</strong> Sender address for the plugin’s emails. Using an address on your own domain improves deliverability. Leave empty to use the WordPress default. Applies only to this plugin’s emails.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+}
+
+/**
+ * Render the editable body for a status-change email.
+ *
+ * Shows a textarea pre-filled with the current effective text (the stored
+ * override or the bundled default) so the admin can tweak the wording. An empty
+ * value falls back to the bundled default, mirroring the consent and excluded-
+ * notice editors.
+ *
+ * @param string $status One of 'accepted', 'rejected' or 'completed'.
+ */
+function ayudawp_euw_render_status_email_body_editor( $status ) {
+
+	$defaults = function_exists( 'ayudawp_euw_status_email_defaults' ) ? ayudawp_euw_status_email_defaults() : array();
+
+	if ( ! isset( $defaults[ $status ] ) ) {
+		return;
+	}
+
+	$option = 'ayudawp_euw_status_email_body_' . $status;
+	$text   = (string) get_option( $option, '' );
+
+	if ( '' === trim( $text ) ) {
+		$text = $defaults[ $status ];
+	}
+
+	printf(
+		'<textarea name="%1$s" id="%1$s" rows="3" class="large-text">%2$s</textarea>',
+		esc_attr( $option ),
+		esc_textarea( $text )
+	);
+
+	echo '<p class="description">' . esc_html__( 'Leave empty to fall back to the bundled default. The order number and a sober sign-off are always appended automatically, as is any per-request comment you add when changing the status.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * Accepted status email body callback.
+ */
+function ayudawp_euw_field_status_email_accepted_callback() {
+
+	ayudawp_euw_render_status_email_body_editor( 'accepted' );
+}
+
+/**
+ * Rejected status email body callback.
+ */
+function ayudawp_euw_field_status_email_rejected_callback() {
+
+	ayudawp_euw_render_status_email_body_editor( 'rejected' );
+}
+
+/**
+ * Completed status email body callback.
+ */
+function ayudawp_euw_field_status_email_completed_callback() {
+
+	ayudawp_euw_render_status_email_body_editor( 'completed' );
+}
+
+/**
+ * Public form section description.
+ */
+function ayudawp_euw_form_section_callback() {
+
+	echo '<p>' . esc_html__( 'Fine-tune the public withdrawal form. The fixed legal note shown below the intro cannot be edited because it must stay identical across the form, the confirmation screen and the acknowledgement email.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * Form intro text field callback.
+ */
+function ayudawp_euw_field_form_intro_callback() {
+
+	$enabled = get_option( 'ayudawp_euw_form_intro_enabled', 'yes' );
+	$text    = (string) get_option( 'ayudawp_euw_form_intro_text', '' );
+
+	if ( '' === trim( $text ) && function_exists( 'ayudawp_euw_form_intro_default' ) ) {
+		$text = ayudawp_euw_form_intro_default();
+	}
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="ayudawp_euw_form_intro_enabled" value="yes" <?php checked( 'yes', $enabled ); ?>>
+			<?php esc_html_e( 'Show the intro paragraph above the form', 'eu-withdrawal-compliance' ); ?>
+		</label>
+		<p>
+			<label for="ayudawp_euw_form_intro_text"><strong><?php esc_html_e( 'Intro text', 'eu-withdrawal-compliance' ); ?></strong></label>
+			<textarea name="ayudawp_euw_form_intro_text" id="ayudawp_euw_form_intro_text" rows="3" class="large-text"><?php echo esc_textarea( $text ); ?></textarea>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Untick the box to hide the intro entirely. Leave the text empty to use the bundled default. Plain text only; the fixed legal note is always shown below it.', 'eu-withdrawal-compliance' ); ?>
+		</p>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Consumer self-declaration (B2B) field callback.
+ */
+function ayudawp_euw_field_consumer_check_callback() {
+
+	$enabled = get_option( 'ayudawp_euw_consumer_check_enabled', 'no' );
+	$text    = (string) get_option( 'ayudawp_euw_consumer_check_text', '' );
+
+	if ( '' === trim( $text ) && function_exists( 'ayudawp_euw_consumer_check_default_text' ) ) {
+		$text = ayudawp_euw_consumer_check_default_text();
+	}
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="ayudawp_euw_consumer_check_enabled" value="yes" <?php checked( 'yes', $enabled ); ?>>
+			<?php esc_html_e( 'Require a “bought as a consumer” self-declaration on the form', 'eu-withdrawal-compliance' ); ?>
+		</label>
+		<p class="description">
+			<?php
+			echo wp_kses(
+				__( '<strong>Optional, off by default.</strong> The EU right of withdrawal protects consumers (natural persons acting outside their trade or profession), not B2B buyers. When enabled, the form shows a required checkbox where the customer declares they bought as a consumer. This is a good-faith self-declaration, not a legal guarantee — review B2B cases manually.', 'eu-withdrawal-compliance' ),
+				array( 'strong' => array() )
+			);
+			?>
+		</p>
+		<p>
+			<label for="ayudawp_euw_consumer_check_text"><strong><?php esc_html_e( 'Declaration text shown on the form', 'eu-withdrawal-compliance' ); ?></strong></label>
+			<textarea name="ayudawp_euw_consumer_check_text" id="ayudawp_euw_consumer_check_text" rows="2" class="large-text"><?php echo esc_textarea( $text ); ?></textarea>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'Leave empty to use the bundled default. Plain text only.', 'eu-withdrawal-compliance' ); ?>
+		</p>
+	</fieldset>
+	<?php
+}
+
+/**
+ * Permissions section description.
+ */
+function ayudawp_euw_permissions_section_callback() {
+
+	echo '<p>' . esc_html__( 'Choose which user roles, besides the administrator, can view and manage withdrawal requests. Because each request stores personal data (name, email, IP), access is scoped to the roles you select here instead of every editor on the site.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * Manager roles field callback: a checkbox per editable role.
+ */
+function ayudawp_euw_field_manager_roles_callback() {
+
+	$selected = (array) get_option( 'ayudawp_euw_manager_roles', array() );
+	$roles    = function_exists( 'wp_roles' ) ? wp_roles()->roles : array();
+
+	echo '<fieldset>';
+	echo '<legend class="screen-reader-text">' . esc_html__( 'Roles allowed to manage withdrawal requests', 'eu-withdrawal-compliance' ) . '</legend>';
+
+	printf(
+		'<label style="display:block; margin-bottom:4px;"><input type="checkbox" checked disabled> %s</label>',
+		esc_html__( 'Administrator (always allowed)', 'eu-withdrawal-compliance' )
+	);
+
+	foreach ( $roles as $slug => $role ) {
+
+		if ( 'administrator' === $slug ) {
+			continue;
+		}
+
+		$name = isset( $role['name'] ) ? translate_user_role( $role['name'] ) : $slug;
+
+		printf(
+			'<label style="display:block; margin-bottom:4px;"><input type="checkbox" name="ayudawp_euw_manager_roles[]" value="%1$s" %2$s> %3$s</label>',
+			esc_attr( $slug ),
+			checked( in_array( $slug, $selected, true ), true, false ),
+			esc_html( $name )
+		);
+	}
+
+	echo '</fieldset>';
+
+	echo '<p class="description">' . wp_kses( __( '<strong>Privacy hardening.</strong> The administrator always has access. Tick a role to let it view and manage requests; unticking it revokes access immediately. New sites start with the administrator only.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
 }
 
 /**

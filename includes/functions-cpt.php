@@ -44,9 +44,9 @@ function ayudawp_euw_register_cpt() {
 		'show_in_rest'       => false,
 		'query_var'          => false,
 		'rewrite'            => false,
-		'capability_type'    => 'post',
+		'capability_type'    => array( 'ayudawp_withdrawal', 'ayudawp_withdrawals' ),
 		'capabilities'       => array(
-			'create_posts' => 'do_not_allow', // Only created via frontend form.
+			'create_posts' => 'do_not_allow', // Only created via the frontend form.
 		),
 		'map_meta_cap'       => true,
 		'has_archive'        => false,
@@ -84,3 +84,148 @@ function ayudawp_euw_register_status() {
 	);
 }
 add_action( 'init', 'ayudawp_euw_register_status' );
+
+/**
+ * Primitive capabilities that govern the withdrawal CPT.
+ *
+ * Granted to the administrator (always) and to the roles the admin selects in
+ * the Permissions section, so access to requests (which hold personal data) is
+ * scoped instead of riding on the generic `edit_others_posts` capability.
+ *
+ * @return array<int, string>
+ */
+function ayudawp_euw_get_manager_caps() {
+
+	return array(
+		'edit_ayudawp_withdrawals',
+		'edit_others_ayudawp_withdrawals',
+		'edit_published_ayudawp_withdrawals',
+		'edit_private_ayudawp_withdrawals',
+		'read_private_ayudawp_withdrawals',
+		'publish_ayudawp_withdrawals',
+		'delete_ayudawp_withdrawals',
+		'delete_others_ayudawp_withdrawals',
+		'delete_published_ayudawp_withdrawals',
+		'delete_private_ayudawp_withdrawals',
+	);
+}
+
+/**
+ * Roles (other than administrator) that could manage requests before this
+ * dedicated capability existed, i.e. those holding `edit_others_posts`.
+ *
+ * Used to seed the Permissions option on upgrade so existing setups keep the
+ * access they had instead of being silently locked out.
+ *
+ * @return array<int, string>
+ */
+function ayudawp_euw_detect_legacy_manager_roles() {
+
+	$roles = array();
+
+	if ( ! function_exists( 'wp_roles' ) ) {
+		return $roles;
+	}
+
+	foreach ( array_keys( wp_roles()->roles ) as $slug ) {
+
+		if ( 'administrator' === $slug ) {
+			continue;
+		}
+
+		$role_obj = get_role( $slug );
+
+		if ( $role_obj && $role_obj->has_cap( 'edit_others_posts' ) ) {
+			$roles[] = $slug;
+		}
+	}
+
+	return $roles;
+}
+
+/**
+ * Grant the CPT capabilities to the selected roles and remove them from the rest.
+ *
+ * The administrator is skipped here (always granted in ayudawp_euw_setup_capabilities)
+ * so it can never be locked out. Idempotent: safe to call on every save or upgrade.
+ *
+ * @param array<int, string> $roles Role slugs allowed to manage requests.
+ */
+function ayudawp_euw_apply_manager_roles( $roles ) {
+
+	if ( ! function_exists( 'wp_roles' ) ) {
+		return;
+	}
+
+	$caps  = ayudawp_euw_get_manager_caps();
+	$roles = array_map( 'sanitize_key', (array) $roles );
+
+	foreach ( array_keys( wp_roles()->roles ) as $slug ) {
+
+		if ( 'administrator' === $slug ) {
+			continue;
+		}
+
+		$role_obj = get_role( $slug );
+
+		if ( ! $role_obj ) {
+			continue;
+		}
+
+		$grant = in_array( $slug, $roles, true );
+
+		foreach ( $caps as $cap ) {
+			if ( $grant ) {
+				$role_obj->add_cap( $cap );
+			} else {
+				$role_obj->remove_cap( $cap );
+			}
+		}
+	}
+}
+
+/**
+ * Ensure the administrator always holds the CPT capabilities and apply the
+ * configured manager roles.
+ *
+ * The first time it runs it seeds the Permissions option: on a fresh install
+ * ($seed_from_existing = false) it stays admin-only; on an upgrade from a version
+ * that used generic post caps ($seed_from_existing = true) it seeds the roles
+ * that could see requests before, so nobody loses access on update and the admin
+ * can then tighten it. A one-shot flag keeps later upgrades from re-seeding.
+ *
+ * @param bool $seed_from_existing Whether to seed the option from legacy roles.
+ */
+function ayudawp_euw_setup_capabilities( $seed_from_existing = false ) {
+
+	$admin = get_role( 'administrator' );
+
+	if ( $admin ) {
+		foreach ( ayudawp_euw_get_manager_caps() as $cap ) {
+			$admin->add_cap( $cap );
+		}
+	}
+
+	if ( '' === (string) get_option( 'ayudawp_euw_caps_setup_done', '' ) ) {
+
+		$seed = $seed_from_existing ? ayudawp_euw_detect_legacy_manager_roles() : array();
+
+		update_option( 'ayudawp_euw_manager_roles', $seed );
+		update_option( 'ayudawp_euw_caps_setup_done', '1' );
+	}
+
+	ayudawp_euw_apply_manager_roles( (array) get_option( 'ayudawp_euw_manager_roles', array() ) );
+}
+
+/**
+ * Re-apply the manager roles whenever the Permissions option changes.
+ *
+ * Hooked to both add_ and update_option so it fires on the first save too; it
+ * reads the fresh value so the hook signatures do not matter.
+ */
+function ayudawp_euw_sync_manager_roles() {
+
+	ayudawp_euw_apply_manager_roles( (array) get_option( 'ayudawp_euw_manager_roles', array() ) );
+}
+add_action( 'update_option_ayudawp_euw_manager_roles', 'ayudawp_euw_sync_manager_roles' );
+add_action( 'add_option_ayudawp_euw_manager_roles', 'ayudawp_euw_sync_manager_roles' );

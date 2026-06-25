@@ -20,13 +20,14 @@ function ayudawp_euw_collect_form_data() {
 
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce is verified by the caller before this runs.
 	$data = array(
-		'name'    => isset( $_POST['ayudawp_euw_name'] ) ? sanitize_text_field( wp_unslash( $_POST['ayudawp_euw_name'] ) ) : '',
-		'email'   => isset( $_POST['ayudawp_euw_email'] ) ? sanitize_email( wp_unslash( $_POST['ayudawp_euw_email'] ) ) : '',
-		'order'   => isset( $_POST['ayudawp_euw_order'] ) ? sanitize_text_field( wp_unslash( $_POST['ayudawp_euw_order'] ) ) : '',
-		'date'    => isset( $_POST['ayudawp_euw_date'] ) ? sanitize_text_field( wp_unslash( $_POST['ayudawp_euw_date'] ) ) : '',
-		'scope'   => isset( $_POST['ayudawp_euw_scope'] ) ? sanitize_key( wp_unslash( $_POST['ayudawp_euw_scope'] ) ) : 'full',
-		'details' => isset( $_POST['ayudawp_euw_details'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ayudawp_euw_details'] ) ) : '',
-		'privacy' => isset( $_POST['ayudawp_euw_privacy'] ) ? '1' : '',
+		'name'     => isset( $_POST['ayudawp_euw_name'] ) ? sanitize_text_field( wp_unslash( $_POST['ayudawp_euw_name'] ) ) : '',
+		'email'    => isset( $_POST['ayudawp_euw_email'] ) ? sanitize_email( wp_unslash( $_POST['ayudawp_euw_email'] ) ) : '',
+		'order'    => isset( $_POST['ayudawp_euw_order'] ) ? sanitize_text_field( wp_unslash( $_POST['ayudawp_euw_order'] ) ) : '',
+		'date'     => isset( $_POST['ayudawp_euw_date'] ) ? sanitize_text_field( wp_unslash( $_POST['ayudawp_euw_date'] ) ) : '',
+		'scope'    => isset( $_POST['ayudawp_euw_scope'] ) ? sanitize_key( wp_unslash( $_POST['ayudawp_euw_scope'] ) ) : 'full',
+		'details'  => isset( $_POST['ayudawp_euw_details'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ayudawp_euw_details'] ) ) : '',
+		'privacy'  => isset( $_POST['ayudawp_euw_privacy'] ) ? '1' : '',
+		'consumer' => isset( $_POST['ayudawp_euw_consumer'] ) ? '1' : '',
 	);
 	// phpcs:enable WordPress.Security.NonceVerification.Missing
 
@@ -48,18 +49,52 @@ function ayudawp_euw_collect_form_data() {
  */
 function ayudawp_euw_validate_submission( $data ) {
 
-	if ( empty( $data['name'] ) || empty( $data['email'] ) || empty( $data['order'] ) || empty( $data['privacy'] ) ) {
-		ayudawp_euw_redirect_with_error( 'fields', $data );
+	// Collect every missing required field so the form can highlight each one in
+	// red, instead of failing on the first one with a single generic message.
+	$missing = array();
+
+	foreach ( array( 'name', 'email', 'order', 'privacy' ) as $required ) {
+		if ( empty( $data[ $required ] ) ) {
+			$missing[] = $required;
+		}
+	}
+
+	// When the B2B self-declaration is enabled globally it is required just like
+	// the privacy consent. The shortcode attribute only controls display, so the
+	// hard requirement keys off the global option to keep validation predictable.
+	if ( 'yes' === get_option( 'ayudawp_euw_consumer_check_enabled', 'no' ) && empty( $data['consumer'] ) ) {
+		$missing[] = 'consumer';
+	}
+
+	if ( ! empty( $missing ) ) {
+		ayudawp_euw_redirect_with_error( 'fields', $data, $missing );
 	}
 
 	if ( ! is_email( $data['email'] ) ) {
-		ayudawp_euw_redirect_with_error( 'email', $data );
+		ayudawp_euw_redirect_with_error( 'email', $data, array( 'email' ) );
 	}
 
 	$wc_validation = ayudawp_euw_validate_wc_order( $data['order'], $data['email'] );
 
+	/**
+	 * Filter the validation result before it decides whether to proceed.
+	 *
+	 * Return an array with 'valid' => false and an 'error' code to reject the
+	 * submission, e.g. from a captcha integration that rendered its widget through
+	 * the `ayudawp_euw_form_before_submit` action. Custom error codes fall back to
+	 * the generic message unless added to `ayudawp_euw_get_error_message`.
+	 *
+	 * @param array $wc_validation Result: array( 'valid', 'error', 'order_id' ).
+	 * @param array $data          Sanitized submission data.
+	 */
+	$wc_validation = apply_filters( 'ayudawp_euw_validation_result', $wc_validation, $data );
+
 	if ( false === $wc_validation['valid'] ) {
-		ayudawp_euw_redirect_with_error( $wc_validation['error'], $data );
+		// Highlight the order and email fields when the pair did not match; the
+		// other codes (status, expired) are about the order itself, so only the
+		// notice shows, with no field marked.
+		$highlight = ( 'order' === $wc_validation['error'] ) ? array( 'order', 'email' ) : array();
+		ayudawp_euw_redirect_with_error( $wc_validation['error'], $data, $highlight );
 	}
 
 	return $wc_validation;
@@ -112,7 +147,7 @@ function ayudawp_euw_handle_review() {
 	$url     = remove_query_arg( array( 'ayudawp_euw_error', 'ayudawp_euw_sent' ), $url );
 	$url     = add_query_arg( 'ayudawp_euw_confirm', $token, $url );
 
-	wp_safe_redirect( $url );
+	wp_safe_redirect( $url . '#ayudawp-euw-form' );
 	exit;
 }
 add_action( 'admin_post_ayudawp_euw_review', 'ayudawp_euw_handle_review' );
@@ -195,6 +230,22 @@ function ayudawp_euw_handle_confirm() {
 
 	$receipt_hash = ayudawp_euw_compute_receipt_hash( $post_id, $data['name'], $data['email'], $data['order'], $data['scope'], $data['date'], $submitted_at );
 	update_post_meta( $post_id, '_ayudawp_euw_receipt_hash', $receipt_hash );
+
+	// B2B self-declaration: when the consumer ticked it, store the flag, a
+	// snapshot of the exact wording shown and the timestamp, as proof for the
+	// merchant (same durable-record approach used for the checkout consents).
+	if ( ! empty( $data['consumer'] ) ) {
+
+		$consumer_text = (string) get_option( 'ayudawp_euw_consumer_check_text', '' );
+
+		if ( '' === trim( $consumer_text ) && function_exists( 'ayudawp_euw_consumer_check_default_text' ) ) {
+			$consumer_text = ayudawp_euw_consumer_check_default_text();
+		}
+
+		update_post_meta( $post_id, '_ayudawp_euw_consumer', '1' );
+		update_post_meta( $post_id, '_ayudawp_euw_consumer_text', $consumer_text );
+		update_post_meta( $post_id, '_ayudawp_euw_consumer_at', $submitted_at );
+	}
 
 	$excluded_items = array();
 	$deadline_ts    = 0;
@@ -297,10 +348,12 @@ function ayudawp_euw_get_user_ip() {
  * of an empty form. The privacy consent is deliberately never preserved: the
  * consumer must actively re-accept it on each attempt.
  *
- * @param string $code Error code.
- * @param array  $data Optional collected submission to preserve across the redirect.
+ * @param string $code    Error code.
+ * @param array  $data    Optional collected submission to preserve across the redirect.
+ * @param array  $invalid Optional list of field keys that failed, so the re-rendered
+ *                        form can highlight each one.
  */
-function ayudawp_euw_redirect_with_error( $code, $data = array() ) {
+function ayudawp_euw_redirect_with_error( $code, $data = array(), $invalid = array() ) {
 
 	$referer = wp_get_referer();
 	$url     = $referer ? $referer : home_url();
@@ -317,12 +370,13 @@ function ayudawp_euw_redirect_with_error( $code, $data = array() ) {
 
 	if ( ! empty( $data ) && is_array( $data ) ) {
 		$recover = array(
-			'name'    => isset( $data['name'] ) ? $data['name'] : '',
-			'email'   => isset( $data['email'] ) ? $data['email'] : '',
-			'order'   => isset( $data['order'] ) ? $data['order'] : '',
-			'date'    => isset( $data['date'] ) ? $data['date'] : '',
-			'scope'   => isset( $data['scope'] ) ? $data['scope'] : '',
-			'details' => isset( $data['details'] ) ? $data['details'] : '',
+			'name'     => isset( $data['name'] ) ? $data['name'] : '',
+			'email'    => isset( $data['email'] ) ? $data['email'] : '',
+			'order'    => isset( $data['order'] ) ? $data['order'] : '',
+			'date'     => isset( $data['date'] ) ? $data['date'] : '',
+			'scope'    => isset( $data['scope'] ) ? $data['scope'] : '',
+			'details'  => isset( $data['details'] ) ? $data['details'] : '',
+			'_invalid' => array_map( 'sanitize_key', (array) $invalid ),
 		);
 
 		$recover_token = wp_generate_password( 20, false );
@@ -332,7 +386,7 @@ function ayudawp_euw_redirect_with_error( $code, $data = array() ) {
 
 	$url = add_query_arg( $args, $url );
 
-	wp_safe_redirect( $url );
+	wp_safe_redirect( $url . '#ayudawp-euw-form' );
 	exit;
 }
 
@@ -353,7 +407,7 @@ function ayudawp_euw_redirect_with_success() {
 		$url
 	);
 
-	wp_safe_redirect( $url );
+	wp_safe_redirect( $url . '#ayudawp-euw-form' );
 	exit;
 }
 

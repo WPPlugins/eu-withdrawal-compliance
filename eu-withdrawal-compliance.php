@@ -3,7 +3,7 @@
  * Plugin Name:       EU Withdrawal Compliance
  * Plugin URI:        https://servicios.ayudawp.com
  * Description:       Free, complete EU Directive 2023/2673 toolkit: withdrawal button, checkout consents (Art. 16(m) & 14(4)(a)), Annex I.B model form, Article 16 exclusions, SHA-256 proof, native GDPR integration. Standalone or with WooCommerce.
- * Version:           1.9.0
+ * Version:           2.0.0
  * Requires at least: 6.0
  * Tested up to:      7.0
  * Requires PHP:      7.4
@@ -13,7 +13,7 @@
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       eu-withdrawal-compliance
  * WC requires at least: 7.0
- * WC tested up to:   10.7
+ * WC tested up to:   10.8
  *
  * @package AyudaWP_EU_Withdrawal
  */
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_EUW_VERSION', '1.9.0' );
+define( 'AYUDAWP_EUW_VERSION', '2.0.0' );
 define( 'AYUDAWP_EUW_FILE', __FILE__ );
 define( 'AYUDAWP_EUW_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_EUW_URL', plugin_dir_url( __FILE__ ) );
@@ -62,6 +62,11 @@ function ayudawp_euw_activate() {
 	ayudawp_euw_register_cpt();
 	ayudawp_euw_register_wc_endpoint();
 	flush_rewrite_rules();
+
+	// Scope the request CPT to the administrator by granting the dedicated
+	// capabilities. On a fresh install only the administrator gets them; the
+	// admin opts other roles in from the Permissions section.
+	ayudawp_euw_setup_capabilities( false );
 
 	// Track the version we just installed so subsequent updates can detect
 	// schema changes that require another flush_rewrite_rules() pass.
@@ -165,6 +170,13 @@ function ayudawp_euw_maybe_flush_rewrite_rules() {
 	}
 
 	flush_rewrite_rules();
+
+	// Set up the scoped CPT capabilities on upgrade. The first run seeds the
+	// Permissions option from the roles that could see requests before (those
+	// with edit_others_posts), so an existing site keeps its current access
+	// until the admin tightens it from the new Permissions section.
+	ayudawp_euw_setup_capabilities( true );
+
 	update_option( 'ayudawp_euw_version', AYUDAWP_EUW_VERSION );
 }
 add_action( 'init', 'ayudawp_euw_maybe_flush_rewrite_rules', 100 );

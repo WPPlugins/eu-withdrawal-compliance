@@ -10,6 +10,22 @@
 	max-width: 640px;
 	margin: 2rem 0;
 	box-sizing: border-box;
+	/* Leave a little room when the form is scrolled to via the #ayudawp-euw-form
+	   anchor between steps, so it does not land flush under a sticky header. */
+	scroll-margin-top: 2rem;
+}
+
+/* The success message is much shorter than the form or the confirmation screen.
+   Without enough content below it, the browser cannot bring the #ayudawp-euw-form
+   anchor up to the top and the page stays scrolled up. Reserving vertical height
+   gives it the room to scroll into view, and centring the message turns that
+   reserved space into a tidy "request received" screen rather than a blank gap.
+   Only the feedback state needs this; the form and confirmation are tall already. */
+.ayudawp-euw-wrapper--feedback {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 80vh;
 }
 
 .ayudawp-euw-wrapper *,
@@ -131,6 +147,43 @@
 
 .ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--checkbox > label > span {
 	flex: 1 1 auto;
+	line-height: 1.4;
+}
+
+/* --- Validation errors (highlight only the field that failed) ------------ */
+
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error input[type="text"],
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error input[type="email"],
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error input[type="date"],
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error select,
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error textarea {
+	border-color: #d63638;
+	box-shadow: 0 0 0 1px #d63638;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error input:focus,
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error select:focus,
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--error textarea:focus {
+	outline-color: #d63638;
+	border-color: #d63638;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--checkbox.ayudawp-euw-field--error > label {
+	color: #d63638;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field--checkbox.ayudawp-euw-field--error input[type="checkbox"] {
+	outline: 2px solid #d63638;
+	outline-offset: 2px;
+	accent-color: #d63638;
+}
+
+.ayudawp-euw-wrapper .ayudawp-euw-form .ayudawp-euw-field-error {
+	display: block;
+	margin: 0.35rem 0 0;
+	color: #d63638;
+	font-size: 0.85rem;
+	font-weight: 600;
 	line-height: 1.4;
 }
 

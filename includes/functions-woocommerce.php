@@ -63,22 +63,60 @@ function ayudawp_euw_resolve_wc_order( $order_ref ) {
 
 	$order = false;
 
-	// Strategy 1 — meta `_order_number` lookup. HPOS/CPT agnostic via wc_get_orders().
+	// Strategy 1 — custom order-number meta lookup. HPOS/CPT agnostic via
+	// wc_get_orders(). Different "custom order number" plugins store the visible
+	// number under different meta keys, so we try a known list in priority order
+	// and stop at the first match.
 	if ( function_exists( 'wc_get_orders' ) ) {
-		$matches = wc_get_orders(
+
+		/**
+		 * Filter the order-number meta keys checked when resolving a typed order
+		 * reference, in priority order (first match wins).
+		 *
+		 * Covers WPFactory / WooCommerce Sequential Order Numbers
+		 * (`_order_number`, `_order_number_formatted`) and Tyche "Custom Order
+		 * Numbers for WooCommerce" (`_alg_wc_full_custom_order_number`,
+		 * `_alg_wc_custom_order_number`) out of the box. Add a key here to
+		 * support any other numbering plugin.
+		 *
+		 * @param array<int, string> $meta_keys Meta keys to query, in priority order.
+		 * @param string             $order_ref Raw order reference typed by the customer.
+		 */
+		$meta_keys = apply_filters(
+			'ayudawp_euw_order_number_meta_keys',
 			array(
-				'limit'      => 1,
-				'meta_key'   => '_order_number', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-				'meta_value' => $order_ref,      // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-				'orderby'    => 'date',
-				'order'      => 'DESC',
-				'return'     => 'ids',
-				'status'     => array_keys( wc_get_order_statuses() ),
-			)
+				'_order_number',
+				'_order_number_formatted',
+				'_alg_wc_full_custom_order_number',
+				'_alg_wc_custom_order_number',
+			),
+			$order_ref
 		);
 
-		if ( ! empty( $matches ) ) {
-			$order = wc_get_order( (int) $matches[0] );
+		foreach ( (array) $meta_keys as $meta_key ) {
+
+			$meta_key = (string) $meta_key;
+
+			if ( '' === $meta_key ) {
+				continue;
+			}
+
+			$matches = wc_get_orders(
+				array(
+					'limit'      => 1,
+					'meta_key'   => $meta_key,  // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+					'meta_value' => $order_ref, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+					'orderby'    => 'date',
+					'order'      => 'DESC',
+					'return'     => 'ids',
+					'status'     => array_keys( wc_get_order_statuses() ),
+				)
+			);
+
+			if ( ! empty( $matches ) ) {
+				$order = wc_get_order( (int) $matches[0] );
+				break;
+			}
 		}
 	}
 
@@ -184,13 +222,32 @@ function ayudawp_euw_validate_wc_order( $order_ref, $email ) {
 		);
 	}
 
-	// The 14-day window is no longer a hard gate. For goods the period runs
-	// from physical possession of the order (Art. 9(2)(b) of Directive
-	// 2011/83/EU), a date the shop cannot detect automatically, so rejecting
-	// on a date we only approximate (order or completion date) risked turning
-	// away consumers still within their legal window. Eligibility is governed
-	// by the order status above; the approximate deadline is surfaced to the
-	// admin as an advisory flag in the notification email so a human can
+	// In strict mode, re-apply the deadline as a hard gate — but only for a
+	// brand-new request. A valid order/email pair can reach the form or the email
+	// link even when the button is hidden, so a new request past the window (plus
+	// grace days) must be rejected. A rejected request being contested is exempt:
+	// strict mode blocks opening new processes, not re-engaging one already decided
+	// (the My Account "Contest the rejection" button stays visible for it).
+	if ( ayudawp_euw_deadline_is_strict() && ! ayudawp_euw_order_has_rejected_request( $order->get_id() ) ) {
+
+		$deadline = ayudawp_euw_get_order_deadline_timestamp( $order );
+
+		if ( $deadline && time() > $deadline ) {
+			return array(
+				'valid'    => false,
+				'error'    => 'expired',
+				'order_id' => 0,
+			);
+		}
+	}
+
+	// In advisory mode (the default) the 14-day window is not a hard gate. For
+	// goods the period runs from physical possession of the order (Art. 9(2)(b)
+	// of Directive 2011/83/EU), a date the shop cannot detect automatically, so
+	// rejecting on a date we only approximate (order or completion date) risked
+	// turning away consumers still within their legal window. Eligibility is
+	// governed by the order status above; the approximate deadline is surfaced to
+	// the admin as an advisory flag in the notification email so a human can
 	// verify the real delivery date and decide. Never auto-rejected here.
 	return array(
 		'valid'    => true,
@@ -244,6 +301,21 @@ function ayudawp_euw_get_order_deadline_timestamp( $order ) {
 }
 
 /**
+ * Whether the withdrawal deadline is enforced in strict mode.
+ *
+ * Default ('advisory') keeps the 1.8.0 behaviour: the approximate 14-day window
+ * never gates a request, it only flags it for manual review. In 'strict' mode
+ * the merchant opts back into hiding the entry points and rejecting requests
+ * once the window (plus grace days) has elapsed.
+ *
+ * @return bool
+ */
+function ayudawp_euw_deadline_is_strict() {
+
+	return 'strict' === get_option( 'ayudawp_euw_deadline_mode', 'advisory' );
+}
+
+/**
  * Return the order statuses for which the withdrawal button/notice is offered.
  *
  * Statuses are stored and returned without the `wc-` prefix to align with
@@ -277,14 +349,18 @@ function ayudawp_euw_get_allowed_statuses( $order = null ) {
 /**
  * Decide whether the withdrawal button/notice should be shown for an order.
  *
- * Reused by the My Account action and the email notice injector: the order
- * must be present and its status must be in the configured whitelist. The
- * 14-day deadline is intentionally not checked here (see note in the body).
+ * Reused by the My Account action and the email notice injector: the order must
+ * be present and its status must be in the configured whitelist. In strict mode
+ * the approximate deadline is also enforced, unless $check_deadline is false.
  *
- * @param object $order WC_Order instance.
+ * @param object $order         WC_Order instance.
+ * @param bool   $check_deadline Whether to apply the strict-mode deadline cut.
+ *                               Pass false to gate on order status only, for the
+ *                               "Contest the rejection" path on an already open
+ *                               request, which strict mode must not hide.
  * @return bool
  */
-function ayudawp_euw_should_show_withdrawal( $order ) {
+function ayudawp_euw_should_show_withdrawal( $order, $check_deadline = true ) {
 
 	if ( ! $order || ! method_exists( $order, 'get_status' ) ) {
 		return false;
@@ -296,12 +372,45 @@ function ayudawp_euw_should_show_withdrawal( $order ) {
 		return false;
 	}
 
-	// Visibility is governed solely by the configured order statuses. The 14-day
-	// deadline is no longer a gate here: it only approximates the legal window
-	// (which runs from delivery), so it is surfaced to the admin as an advisory
-	// flag instead of hiding the entry points from a consumer who may still be
-	// within their real window.
+	// In strict mode the merchant opts back into hiding the entry points once the
+	// approximate 14-day window (plus grace days) has elapsed. Advisory mode (the
+	// default) never gates here: the window only approximates the legal period
+	// (which runs from delivery), so it is surfaced to the admin as a flag
+	// instead of hiding the button from a consumer who may still be within it.
+	if ( $check_deadline && ayudawp_euw_deadline_is_strict() ) {
+
+		$deadline = ayudawp_euw_get_order_deadline_timestamp( $order );
+
+		if ( $deadline && time() > $deadline ) {
+			return false;
+		}
+	}
+
 	return true;
+}
+
+/**
+ * Whether an order's most recent withdrawal request was rejected.
+ *
+ * A rejected request is the one case where the customer may legitimately
+ * re-engage the process, to contest the rejection. Strict mode must not hide the
+ * My Account button nor block the contesting submission for it: strict mode
+ * blocks opening NEW requests, not handling one that is already open.
+ *
+ * @param int $wc_order_id WC order ID.
+ * @return bool
+ */
+function ayudawp_euw_order_has_rejected_request( $wc_order_id ) {
+
+	$existing = ayudawp_euw_get_request_for_order( $wc_order_id );
+
+	if ( ! $existing ) {
+		return false;
+	}
+
+	$status = get_post_meta( $existing, '_ayudawp_euw_status', true );
+
+	return 'rejected' === ( $status ? $status : 'pending' );
 }
 
 /**
@@ -529,26 +638,40 @@ function ayudawp_euw_add_order_action( $actions, $order ) {
 		return $actions;
 	}
 
-	if ( ! ayudawp_euw_should_show_withdrawal( $order ) ) {
+	// Order-status eligibility gates every entry point. The strict-mode deadline
+	// is applied further down, and only to a brand-new request: a rejected one can
+	// still be contested past the deadline, since strict mode blocks opening new
+	// requests, not re-engaging a process that is already open.
+	if ( ! ayudawp_euw_should_show_withdrawal( $order, false ) ) {
 		return $actions;
 	}
 
-	// If a request already exists for this order, don't offer the button again
-	// — except when the last one was rejected. A rejection is the only decision
-	// the customer may legitimately want to contest, and re-submitting the form
-	// is their only channel to do so, so we keep the button but relabel it.
-	$button_label = __( 'Withdraw from contract', 'eu-withdrawal-compliance' );
-	$existing     = ayudawp_euw_get_request_for_order( $order->get_id() );
+	$existing = ayudawp_euw_get_request_for_order( $order->get_id() );
 
 	if ( $existing ) {
+
 		$existing_status = get_post_meta( $existing, '_ayudawp_euw_status', true );
 		$existing_status = $existing_status ? $existing_status : 'pending';
 
+		// A non-rejected request is already open: nothing to offer the customer here.
 		if ( 'rejected' !== $existing_status ) {
 			return $actions;
 		}
 
+		// A rejection is the only decision the customer may legitimately contest,
+		// and re-submitting the form is their only channel, so we keep the button
+		// (relabelled) even past the deadline in strict mode.
 		$button_label = __( 'Contest the rejection', 'eu-withdrawal-compliance' );
+
+	} elseif ( ! ayudawp_euw_should_show_withdrawal( $order ) ) {
+
+		// No request yet: a brand-new one is also subject to the strict-mode
+		// deadline. Past it, offer nothing.
+		return $actions;
+
+	} else {
+
+		$button_label = __( 'Withdraw from contract', 'eu-withdrawal-compliance' );
 	}
 
 	$endpoint_url = wc_get_account_endpoint_url( 'withdrawal' );

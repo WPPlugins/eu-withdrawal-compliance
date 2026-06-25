@@ -132,6 +132,8 @@ function ayudawp_euw_metabox_content( $post ) {
 	echo '</div>';
 
 	ayudawp_euw_render_metabox_checkout_consents( (int) $post->ID );
+
+	ayudawp_euw_render_metabox_consumer_declaration( (int) $post->ID );
 }
 
 /**
@@ -223,6 +225,50 @@ function ayudawp_euw_render_metabox_checkout_consents( $post_id ) {
 	echo '<h4>' . esc_html__( 'Checkout consents', 'eu-withdrawal-compliance' ) . '</h4>';
 	echo wp_kses_post( $buffer );
 	echo '<p class="description">' . esc_html__( 'Snapshot of the consent text exactly as shown to the customer at checkout, together with timestamp, IP and user agent. Use as durable proof if the customer later contests the request.', 'eu-withdrawal-compliance' ) . '</p>';
+}
+
+/**
+ * Render the B2B consumer self-declaration captured with the request, if any.
+ *
+ * Shows the exact wording the customer agreed to and the timestamp, as durable
+ * proof that they declared having bought as a consumer. Outputs nothing when the
+ * declaration was not part of the request (the option was off at submission).
+ *
+ * @param int $post_id Withdrawal CPT ID.
+ */
+function ayudawp_euw_render_metabox_consumer_declaration( $post_id ) {
+
+	if ( '1' !== (string) get_post_meta( $post_id, '_ayudawp_euw_consumer', true ) ) {
+		return;
+	}
+
+	$text = (string) get_post_meta( $post_id, '_ayudawp_euw_consumer_text', true );
+	$when = (string) get_post_meta( $post_id, '_ayudawp_euw_consumer_at', true );
+
+	echo '<h4>' . esc_html__( 'Consumer self-declaration', 'eu-withdrawal-compliance' ) . '</h4>';
+	echo '<table class="ayudawp-euw-meta-table"><tbody>';
+
+	printf(
+		'<tr><th scope="row">%1$s</th><td>%2$s</td></tr>',
+		esc_html__( 'Declared', 'eu-withdrawal-compliance' ),
+		esc_html__( 'The customer confirmed they bought as a consumer.', 'eu-withdrawal-compliance' )
+	);
+
+	if ( '' !== trim( $text ) ) {
+		printf(
+			'<tr><th scope="row">%1$s</th><td>%2$s</td></tr>',
+			esc_html__( 'Statement shown', 'eu-withdrawal-compliance' ),
+			esc_html( $text )
+		);
+	}
+
+	printf(
+		'<tr><th scope="row">%1$s</th><td>%2$s</td></tr>',
+		esc_html__( 'Timestamp (UTC)', 'eu-withdrawal-compliance' ),
+		esc_html( '' !== $when ? $when : '—' )
+	);
+
+	echo '</tbody></table>';
 }
 
 /**

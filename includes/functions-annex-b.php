@@ -43,8 +43,24 @@ function ayudawp_euw_annex_b_is_enabled() {
  */
 function ayudawp_euw_annex_b_get_trader_data() {
 
-	$name  = (string) get_bloginfo( 'name' );
-	$email = (string) get_option( 'ayudawp_euw_notify_email', get_option( 'admin_email' ) );
+	$name = (string) get_bloginfo( 'name' );
+
+	// Contact email for the model form. Priority: the dedicated trader email,
+	// then the first notification recipient (the option may hold a comma-separated
+	// list), then the site admin email. The model form carries a single public
+	// contact address, not the internal notification list.
+	$email = trim( (string) get_option( 'ayudawp_euw_trader_email', '' ) );
+
+	if ( '' === $email ) {
+		$notify = (string) get_option( 'ayudawp_euw_notify_email', '' );
+		$parts  = array_map( 'trim', explode( ',', $notify ) );
+		$email  = isset( $parts[0] ) ? $parts[0] : '';
+	}
+
+	if ( '' === $email || ! is_email( $email ) ) {
+		$email = (string) get_option( 'admin_email' );
+	}
+
 	$phone = (string) get_option( 'ayudawp_euw_trader_phone', '' );
 
 	$address_lines = array();
@@ -129,7 +145,6 @@ function ayudawp_euw_annex_b_get_inner_html() {
 	// nl2br(), let back in through wp_kses() with <br> as the only allowed tag.
 	$name  = '' !== $trader['name'] ? $trader['name'] : __( '[Trader name]', 'eu-withdrawal-compliance' );
 	$email = '' !== $trader['email'] ? $trader['email'] : __( '[Email address]', 'eu-withdrawal-compliance' );
-	$phone = '' !== $trader['phone'] ? $trader['phone'] : __( '[Phone number, if any]', 'eu-withdrawal-compliance' );
 
 	ob_start();
 	?>
@@ -153,13 +168,18 @@ function ayudawp_euw_annex_b_get_inner_html() {
 			esc_html__( 'Email: %s', 'eu-withdrawal-compliance' ),
 			esc_html( $email )
 		);
-		?><br>
+		?>
 		<?php
-		printf(
-			/* translators: %s: trader phone number. */
-			esc_html__( 'Phone: %s', 'eu-withdrawal-compliance' ),
-			esc_html( $phone )
-		);
+		// Phone is optional: only add its line when the trader configured one, so
+		// the printable model form never shows a placeholder for an empty phone.
+		if ( '' !== $trader['phone'] ) {
+			echo '<br>';
+			printf(
+				/* translators: %s: trader phone number. */
+				esc_html__( 'Phone: %s', 'eu-withdrawal-compliance' ),
+				esc_html( $trader['phone'] )
+			);
+		}
 		?>
 	</address>
 

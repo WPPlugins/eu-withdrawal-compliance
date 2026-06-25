@@ -442,9 +442,20 @@ function ayudawp_euw_render_category_status_field( $term ) {
 	}
 
 	$current = (string) get_term_meta( $term->term_id, '_ayudawp_euw_withdrawal_status', true );
+
+	// The category dropdown has no use for an explicit "Standard" entry: the
+	// empty option below already means "standard, no exclusion", and the save
+	// handler stores no term meta for it. Offering both confused merchants, who
+	// picked the explicit "Standard" and saw it apparently not persist (the
+	// handler clears the meta for 'standard' exactly as it does for ''). Drop it
+	// here; the per-product selector keeps it because there it is a real override
+	// of whatever the category would otherwise inherit.
+	$status_options = ayudawp_euw_get_withdrawal_status_options();
+	unset( $status_options['standard'] );
+
 	$options = array(
 		'' => __( '— Standard (no exclusion, no checkout consent)', 'eu-withdrawal-compliance' ),
-	) + ayudawp_euw_get_withdrawal_status_options();
+	) + $status_options;
 
 	wp_nonce_field( 'ayudawp_euw_save_category_status', 'ayudawp_euw_category_status_nonce' );
 	?>
@@ -660,32 +671,30 @@ function ayudawp_euw_excluded_notice_body( $status = 'art16_other' ) {
 }
 
 /**
- * Render an "excluded from withdrawal" notice on the single product page.
+ * Echo the "excluded from withdrawal" notice for a given product.
  *
- * Sits between price and add-to-cart so the consumer notices it before
- * committing to the purchase, which reinforces informed consent. The title
- * and body are chosen from settings according to the product's effective
- * withdrawal status (digital content vs. any other Article 16 exception),
- * so a perishable item and a digital course can be described separately.
+ * Shared core used both by the automatic single-product hook and the
+ * `[ayudawp_withdrawal_excluded_notice]` shortcode (through output buffering),
+ * so page builders that never fire `woocommerce_single_product_summary`
+ * (Elementor, Bricks, Divi) can still place the notice. Outputs nothing when
+ * the notice is disabled, the product is missing or the product is not on an
+ * excluded status, so callers can invoke it unconditionally.
+ *
+ * @param int $product_id Product ID.
  */
-function ayudawp_euw_render_product_excluded_notice() {
+function ayudawp_euw_render_excluded_notice_for_product( $product_id ) {
 
 	if ( ! ayudawp_euw_excluded_notice_is_enabled() ) {
 		return;
 	}
 
-	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+	$product_id = absint( $product_id );
+
+	if ( ! $product_id ) {
 		return;
 	}
 
-	global $product;
-
-	if ( ! $product instanceof WC_Product ) {
-		return;
-	}
-
-	$product_id = (int) $product->get_id();
-	$status     = ayudawp_euw_get_product_withdrawal_status( $product_id );
+	$status = ayudawp_euw_get_product_withdrawal_status( $product_id );
 
 	if ( ! ayudawp_euw_is_excluded_status( $status ) ) {
 		return;
@@ -731,4 +740,82 @@ function ayudawp_euw_render_product_excluded_notice() {
 	</div>
 	<?php
 }
+
+/**
+ * Render an "excluded from withdrawal" notice on the single product page.
+ *
+ * Sits between price and add-to-cart so the consumer notices it before
+ * committing to the purchase, which reinforces informed consent. The title
+ * and body are chosen from settings according to the product's effective
+ * withdrawal status (digital content vs. any other Article 16 exception),
+ * so a perishable item and a digital course can be described separately.
+ */
+function ayudawp_euw_render_product_excluded_notice() {
+
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		return;
+	}
+
+	global $product;
+
+	if ( ! $product instanceof WC_Product ) {
+		return;
+	}
+
+	ayudawp_euw_render_excluded_notice_for_product( $product->get_id() );
+}
 add_action( 'woocommerce_single_product_summary', 'ayudawp_euw_render_product_excluded_notice', 25 );
+
+/**
+ * Shortcode that prints the excluded-product notice outside the standard
+ * WooCommerce single-product hook.
+ *
+ * Page builders (Elementor, Bricks, Divi) render their own product templates
+ * and never fire `woocommerce_single_product_summary`, so the automatic notice
+ * never appears. Dropping `[ayudawp_withdrawal_excluded_notice]` into the
+ * product layout restores it. With no `id` attribute the shortcode resolves
+ * the current product from the loop's `$product` global or the queried object,
+ * so the same layout works for every product; the notice is only printed when
+ * that product is actually on an excluded status.
+ *
+ * @param array|string $atts Shortcode attributes. `id` targets a specific
+ *                           product; defaults to the current product.
+ * @return string Notice HTML, or empty string when there is nothing to show.
+ */
+function ayudawp_euw_excluded_notice_shortcode( $atts ) {
+
+	$atts = shortcode_atts(
+		array(
+			'id' => 0,
+		),
+		$atts,
+		'ayudawp_withdrawal_excluded_notice'
+	);
+
+	$product_id = absint( $atts['id'] );
+
+	if ( ! $product_id ) {
+		global $product;
+
+		$product_id = ( $product instanceof WC_Product )
+			? (int) $product->get_id()
+			: (int) get_queried_object_id();
+	}
+
+	if ( ! $product_id || ! function_exists( 'wc_get_product' ) || ! wc_get_product( $product_id ) ) {
+		return '';
+	}
+
+	// The wp_enqueue_scripts pass already covers content that stores the
+	// shortcode in post_content; this best-effort call also styles builders
+	// that render it from their own data store.
+	if ( function_exists( 'ayudawp_euw_enqueue_excluded_notice_styles' ) ) {
+		ayudawp_euw_enqueue_excluded_notice_styles();
+	}
+
+	ob_start();
+	ayudawp_euw_render_excluded_notice_for_product( $product_id );
+
+	return (string) ob_get_clean();
+}
+add_shortcode( 'ayudawp_withdrawal_excluded_notice', 'ayudawp_euw_excluded_notice_shortcode' );

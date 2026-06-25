@@ -19,8 +19,13 @@ function ayudawp_euw_shortcode( $atts ) {
 
 	$atts = shortcode_atts(
 		array(
-			'order_id' => '',
-			'email'    => '',
+			'order_id'       => '',
+			'email'          => '',
+			'name'           => '',
+			'date'           => '',
+			'scope'          => '',
+			'details'        => '',
+			'consumer_check' => '',
 		),
 		$atts,
 		'ayudawp_withdrawal_form'
