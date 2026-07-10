@@ -232,7 +232,7 @@ function ayudawp_euw_annex_b_get_inner_html() {
  */
 function ayudawp_euw_annex_b_get_print_url() {
 
-	$page_id = (int) get_option( 'ayudawp_euw_page_id', 0 );
+	$page_id = ayudawp_euw_get_page_id();
 
 	if ( ! $page_id || ! get_post( $page_id ) ) {
 		return '';
@@ -328,7 +328,7 @@ function ayudawp_euw_annex_b_render_standalone() {
 		return;
 	}
 
-	$page_id = (int) get_option( 'ayudawp_euw_page_id', 0 );
+	$page_id = ayudawp_euw_get_page_id();
 
 	if ( ! $page_id || get_queried_object_id() !== $page_id ) {
 		return;

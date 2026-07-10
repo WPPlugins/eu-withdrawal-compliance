@@ -705,7 +705,7 @@ function ayudawp_euw_render_excluded_notice_for_product( $product_id ) {
 
 	if ( false !== strpos( $body, '{withdrawal_page_link}' ) ) {
 
-		$page_id   = (int) get_option( 'ayudawp_euw_page_id', 0 );
+		$page_id   = ayudawp_euw_get_page_id();
 		$page_link = '';
 
 		if ( $page_id && get_post( $page_id ) ) {

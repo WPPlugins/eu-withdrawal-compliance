@@ -58,8 +58,8 @@ function ayudawp_euw_inject_email_notice( $order, $sent_to_admin, $plain_text, $
 		return;
 	}
 
-	// Resolve the URL of the withdrawal page.
-	$page_id = (int) get_option( 'ayudawp_euw_page_id', 0 );
+	// Resolve the URL of the withdrawal page (translation-aware for multilingual sites).
+	$page_id = ayudawp_euw_get_page_id();
 
 	if ( ! $page_id || ! get_post( $page_id ) ) {
 		return;

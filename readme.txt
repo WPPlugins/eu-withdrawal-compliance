@@ -4,7 +4,7 @@ Tags: woocommerce, withdrawal, consumer-rights, gdpr, compliance
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,8 @@ Free, complete EU Directive 2023/2673 toolkit: withdrawal button, checkout conse
 == Description ==
 
 From **June 19, 2026**, EU Directive 2023/2673 obliges every online retailer in the European Union to offer a digital withdrawal function that is at least as easy to use as the purchase flow itself. Most plugins in the directory stop at "a button". This one ships the **complete toolkit** every EU store needs to comply — and a few things competitors don't offer at any price.
+
+The plugin helps you implement the right of withdrawal requirements of Directive 2011/83/EU on consumer rights, as amended by Directive (EU) 2019/2161 (the Omnibus Directive).
 
 = Only this plugin in the directory ships, all of it, for free =
 
@@ -256,6 +258,12 @@ Actions:
 
 The plugin covers the functional requirements that Directive 2023/2673 imposes EU-wide from 19 June 2026: a discoverable digital withdrawal function, eligibility by order status with an advisory deadline flag, Article 16 exclusions with subcategory inheritance, durable-medium proof via the SHA-256 receipt hash, the model form from Annex I.B of Directive 2011/83/EU and the double-consent checkboxes at checkout that enable the Art. 16(m) and Art. 14(4)(a) exceptions. On top of that it adds operational tools that the directive does not mandate but that make handling requests practical: per-status email injection, status lifecycle with bulk actions, native GDPR integration, public notice on excluded products and full traceability. Member States can layer extra national requirements on top of the EU baseline — the two-step confirmation flow with an intermediate review page expected by the strictest member states (Germany, for example) is built in; a future release will adapt to any further requirement in the final Spanish Real Decreto once it is published. **Legal compliance ultimately depends on your business model, catalog and jurisdiction; the plugin provides the technical building blocks, not legal advice — consult a consumer-law specialist for your specific case.**
 
+= Is this plugin related to the EU Omnibus Directive? =
+
+Partially. This plugin implements the right of withdrawal requirements of Directive 2011/83/EU on consumer rights, one of the directives amended by Directive (EU) 2019/2161 (the Omnibus Directive).
+
+It does not cover other Omnibus Directive obligations, such as displaying the lowest price of the last 30 days in price reductions or verifying customer reviews. Those requirements need their own dedicated solutions.
+
 == Screenshots ==
 
 1. Public withdrawal form with all required fields.
@@ -274,6 +282,10 @@ The plugin covers the functional requirements that Directive 2023/2673 imposes E
 14. Export withdrawals page: filtered CSV export of the request log by status and date range for accounting and consumer-protection audits.
 
 == Changelog ==
+
+= 2.0.1 =
+* Improved: On Polylang and WPML sites, the links to the withdrawal page now resolve to the page translation in the visitor's language: the printable Annex I.B form, the button in WooCommerce emails, the excluded-product "See the full withdrawal policy" link and the [ayudawp_withdrawal_link] shortcode. Single-language sites are unaffected.
+* Fix: The mandatory digital-content consent checkbox (Art. 16(m)) is now validated before WooCommerce PayPal Payments (and other express-checkout smart buttons) open their payment window, so the "you must accept the consent" message appears up front instead of only after returning from PayPal. The payment was never completed without the checkbox; this only corrects the confusing timing.
 
 = 2.0.0 =
 * New: Configurable email sender. Two new fields in Settings ("From name" and "From address") set the sender for the plugin's own emails (acknowledgement, admin notification and status updates), which until now went out with the WordPress default (wordpress@yourdomain). The override is applied around each message only, the same way WooCommerce sets the sender of its own emails, so it never changes the site's global sender. Left empty, the behaviour is unchanged.
@@ -296,8 +308,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 2.0.0 =
-Adds configurable email sender and texts, multiple notification recipients, role-based permissions, an optional strict deadline mode and a B2B consumer self-declaration. Updating changes nothing by default and keeps everyone's current access to requests.
+= 2.0.1 =
+Fixes the consent checkbox timing with PayPal Payments (the warning now shows before the PayPal window opens) and makes the withdrawal-page links follow the visitor's language on Polylang/WPML. Nothing changes on single-language sites.
 
 == Support ==
 

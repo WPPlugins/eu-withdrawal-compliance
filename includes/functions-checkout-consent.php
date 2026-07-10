@@ -247,6 +247,18 @@ add_action( 'woocommerce_after_order_notes', 'ayudawp_euw_checkout_render_consen
 
 /**
  * Reject the checkout submission when the mandatory Type A consent is missing.
+ *
+ * Hooked to `woocommerce_after_checkout_validation` rather than the earlier
+ * `woocommerce_checkout_process`. Both fire during the classic checkout
+ * submission, but express gateways that render their own button (WooCommerce
+ * PayPal Payments and similar smart buttons) run their pre-popup form check on
+ * `woocommerce_after_checkout_validation` only; `woocommerce_checkout_process`
+ * fires later, when the order is created after the PayPal window is approved.
+ * Validating here makes the missing-consent error block the PayPal popup from
+ * opening at all, instead of letting the customer through PayPal and rejecting
+ * the order on return (the confusing flow reported with PayPal Payments). The
+ * native "Place order" button keeps working, because this hook runs on that
+ * submission too.
  */
 function ayudawp_euw_checkout_validate_consents() {
 
@@ -262,7 +274,7 @@ function ayudawp_euw_checkout_validate_consents() {
 		);
 	}
 }
-add_action( 'woocommerce_checkout_process', 'ayudawp_euw_checkout_validate_consents' );
+add_action( 'woocommerce_after_checkout_validation', 'ayudawp_euw_checkout_validate_consents' );
 
 /**
  * Persist consent metadata on the WC order in an HPOS-safe way.

@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function ayudawp_euw_is_form_visible() {
 
-	// Configured withdrawal page.
-	$page_id = (int) get_option( 'ayudawp_euw_page_id', 0 );
+	// Configured withdrawal page (resolved to the current language).
+	$page_id = ayudawp_euw_get_page_id();
 
 	if ( $page_id && is_page( $page_id ) ) {
 		return true;

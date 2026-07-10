@@ -36,7 +36,7 @@ function ayudawp_euw_withdrawal_link_shortcode( $atts ) {
 		'ayudawp_withdrawal_link'
 	);
 
-	$page_id = (int) get_option( 'ayudawp_euw_page_id', 0 );
+	$page_id = ayudawp_euw_get_page_id();
 
 	if ( ! $page_id || ! get_post( $page_id ) ) {
 		return '';
