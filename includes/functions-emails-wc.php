@@ -15,6 +15,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * WooCommerce emails that carry the withdrawal notice.
+ *
+ * Follows the order statuses ticked in "Show withdrawal option for", so that
+ * one setting decides every place the option shows up. The list used to be
+ * fixed to the processing and completed emails, and ticking "On hold" brought
+ * the button to My Account but never the notice to the on-hold email, which is
+ * the first one a customer paying by bank transfer receives.
+ *
+ * @param object|null $order Optional WC_Order, passed on to the status filter.
+ * @return array<int, string> Email IDs.
+ */
+function ayudawp_euw_get_notice_email_ids( $order = null ) {
+
+	// The customer email WooCommerce sends when an order reaches each status.
+	// The statuses missing here (pending, cancelled, failed) have none to carry it.
+	$by_status = array(
+		'on-hold'    => 'customer_on_hold_order',
+		'processing' => 'customer_processing_order',
+		'completed'  => 'customer_completed_order',
+		'refunded'   => 'customer_refunded_order',
+	);
+
+	$email_ids = array();
+
+	foreach ( ayudawp_euw_get_allowed_statuses( $order ) as $status ) {
+		if ( isset( $by_status[ $status ] ) ) {
+			$email_ids[] = $by_status[ $status ];
+		}
+	}
+
+	// Sent by hand from the order screen, whatever the status: the order itself
+	// is checked by ayudawp_euw_should_show_withdrawal() before printing.
+	$email_ids[] = 'customer_invoice';
+
+	/**
+	 * Filter the list of WooCommerce email IDs where the notice is included.
+	 *
+	 * @param array $email_ids Email IDs derived from the eligible order statuses.
+	 */
+	return (array) apply_filters( 'ayudawp_euw_email_ids', $email_ids );
+}
+
+/**
  * Print the withdrawal notice inside WooCommerce emails.
  *
  * Hooked to woocommerce_email_after_order_table for selected email types.
@@ -31,25 +74,9 @@ function ayudawp_euw_inject_email_notice( $order, $sent_to_admin, $plain_text, $
 		return;
 	}
 
-	// Only on customer-facing emails relevant to the withdrawal period. The
-	// manual `customer_invoice` email can fire on any status, so its order is
-	// validated by `ayudawp_euw_should_show_withdrawal()` below.
-	$allowed_emails = array(
-		'customer_processing_order',
-		'customer_completed_order',
-		'customer_invoice',
-	);
-
 	$email_id = isset( $email->id ) ? $email->id : '';
 
-	/**
-	 * Filter the list of WooCommerce email IDs where the notice is included.
-	 *
-	 * @param array $allowed_emails Default list of email IDs.
-	 */
-	$allowed_emails = apply_filters( 'ayudawp_euw_email_ids', $allowed_emails );
-
-	if ( ! in_array( $email_id, $allowed_emails, true ) ) {
+	if ( ! in_array( $email_id, ayudawp_euw_get_notice_email_ids( $order ), true ) ) {
 		return;
 	}
 

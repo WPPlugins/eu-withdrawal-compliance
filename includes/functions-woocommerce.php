@@ -311,6 +311,18 @@ function ayudawp_euw_validate_wc_order( $order_ref, $email ) {
 		}
 	}
 
+	// A request that already withdraws from the whole order is still open, so
+	// another one, for all of it or for a part, has nothing to add. Checked last,
+	// once the order number and the email are known to belong together, so the
+	// message cannot be used to learn whether somebody else's order has a request.
+	if ( ayudawp_euw_order_has_open_full_request( $order->get_id() ) ) {
+		return array(
+			'valid'    => false,
+			'error'    => 'duplicate',
+			'order_id' => 0,
+		);
+	}
+
 	// In advisory mode (the default) the 14-day window is not a hard gate. For
 	// goods the period runs from physical possession of the order (Art. 9(2)(b)
 	// of Directive 2011/83/EU), a date the shop cannot detect automatically, so
@@ -456,7 +468,25 @@ function ayudawp_euw_should_show_withdrawal( $order, $check_deadline = true ) {
 		}
 	}
 
-	return true;
+	/**
+	 * Filter whether the withdrawal button and notice are offered for an order.
+	 *
+	 * Runs once the order has passed the checks above, on every entry point the
+	 * customer sees: the button in My Account and the notice in the WooCommerce
+	 * emails. Return false to keep them off an order, for example a course that
+	 * starts once the withdrawal period is over. It can only take the offer away:
+	 * an order in a status the shop left out, or past the deadline in strict mode,
+	 * never reaches it, because the form would turn that request down anyway.
+	 *
+	 * With $check_deadline false the question comes from an order that already has
+	 * a request, and returning false there also hides "Contest the rejection" from
+	 * My Account. Leave that case alone unless that is what you mean.
+	 *
+	 * @param bool   $show           True: the order qualifies.
+	 * @param object $order          WC_Order instance.
+	 * @param bool   $check_deadline Whether the strict-mode deadline was applied.
+	 */
+	return (bool) apply_filters( 'ayudawp_euw_show_withdrawal', true, $order, $check_deadline );
 }
 
 /**
@@ -481,6 +511,63 @@ function ayudawp_euw_order_has_rejected_request( $wc_order_id ) {
 	$status = get_post_meta( $existing, '_ayudawp_euw_status', true );
 
 	return 'rejected' === ( $status ? $status : 'pending' );
+}
+
+/**
+ * Whether a request that withdraws from the whole order is still open.
+ *
+ * Open means pending or accepted: once such a request exists, sending the form
+ * again for the same order only registers a duplicate and mails everyone twice.
+ *
+ * Deliberately narrow, because a form that refuses to go on is the one thing a
+ * withdrawal function must not become:
+ *   - Partial requests never count. A customer may withdraw from some products
+ *     today and from others later, and the public form is the only way to do
+ *     it, since the My Account button hides as soon as a request exists.
+ *   - Rejected ones do not count: submitting again is how a rejection is
+ *     contested.
+ *   - Unverified ones cannot count, as they are never linked to an order.
+ *
+ * @param int $wc_order_id WC order ID.
+ * @return bool
+ */
+function ayudawp_euw_order_has_open_full_request( $wc_order_id ) {
+
+	$wc_order_id = absint( $wc_order_id );
+
+	if ( ! $wc_order_id ) {
+		return false;
+	}
+
+	$query = new WP_Query(
+		array(
+			'post_type'              => 'ayudawp_withdrawal',
+			'post_status'            => 'any',
+			'posts_per_page'         => 1,
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Single-row lookup that only runs while a submission of the public form is being validated, never on a page view, on meta keys indexed by WordPress (`wp_postmeta.meta_key`).
+			'meta_query'             => array(
+				array(
+					'key'   => '_ayudawp_euw_wc_order_id',
+					'value' => $wc_order_id,
+				),
+				array(
+					'key'   => '_ayudawp_euw_scope',
+					'value' => 'full',
+				),
+				array(
+					'key'     => '_ayudawp_euw_status',
+					'value'   => array( 'pending', 'accepted' ),
+					'compare' => 'IN',
+				),
+			),
+		)
+	);
+
+	return ! empty( $query->posts );
 }
 
 /**

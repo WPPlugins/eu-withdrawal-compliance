@@ -1318,6 +1318,9 @@ function ayudawp_euw_field_allowed_statuses_callback() {
 	echo '</fieldset>';
 
 	echo '<p class="description">' . wp_kses( __( '<strong>Recommended.</strong> Defaults to Processing and Completed. Plugins that register additional statuses (e.g. shipping plugins) appear here automatically.', 'eu-withdrawal-compliance' ), array( 'strong' => array() ) ) . '</p>';
+
+	// A sentence of its own, so the one above keeps its translations.
+	echo '<p class="description">' . esc_html__( 'These statuses decide every place the withdrawal is offered: the button in My Account, the form, and the notice in the WooCommerce email sent when an order reaches On hold, Processing, Completed or Refunded.', 'eu-withdrawal-compliance' ) . '</p>';
 }
 
 /**
@@ -1928,22 +1931,30 @@ function ayudawp_euw_sanitize_guarantee_lang( $value ) {
  */
 function ayudawp_euw_sanitize_guarantee_email_ids( $value ) {
 
+	$available = array_keys( ayudawp_euw_guarantee_customer_emails() );
+
+	// Without WooCommerce there is no list to check against, and the field is not
+	// even printed, so nothing that arrives here was ticked by anyone. Keep what
+	// is stored. Saving the settings page with WooCommerce switched off used to
+	// empty the list, and a key posted by hand was stored without being checked.
+	if ( empty( $available ) ) {
+
+		$stored = get_option( 'ayudawp_euw_guarantee_email_ids', array( 'customer_on_hold_order', 'customer_processing_order' ) );
+
+		return is_array( $stored ) ? $stored : array();
+	}
+
 	if ( ! is_array( $value ) ) {
 		return array();
 	}
 
-	$available = array_keys( ayudawp_euw_guarantee_customer_emails() );
-	$valid     = array();
+	$valid = array();
 
 	foreach ( $value as $candidate ) {
 
 		$candidate = sanitize_key( (string) $candidate );
 
-		if ( '' === $candidate ) {
-			continue;
-		}
-
-		if ( ! empty( $available ) && ! in_array( $candidate, $available, true ) ) {
+		if ( '' === $candidate || ! in_array( $candidate, $available, true ) ) {
 			continue;
 		}
 
@@ -2050,6 +2061,12 @@ function ayudawp_euw_guarantee_section_callback() {
 			__( 'WooCommerce is not active, so there is no checkout or order email to add the notice to. You can still publish it on a page with the <code>[ayudawp_guarantee_notice]</code> shortcode.', 'eu-withdrawal-compliance' ),
 			array( 'code' => array() )
 		) . '</p>';
+
+	} elseif ( ! ayudawp_euw_guarantee_shop_sells_goods() ) {
+
+		// The module only shows the notice next to goods, so a shop of courses or
+		// downloads that switches it on sees nothing change and takes it for broken.
+		echo '<p class="description">' . esc_html__( 'Your catalogue has no physical products at the moment. The notice only applies to goods, so nothing is shown for now, even with the module switched on, and it will appear by itself once you publish one.', 'eu-withdrawal-compliance' ) . '</p>';
 	}
 }
 
