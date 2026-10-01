@@ -23,6 +23,7 @@ $ayudawp_euw_options = array(
 	// Eligibility and deadline.
 	'ayudawp_euw_allowed_statuses',
 	'ayudawp_euw_accept_unmatched',
+	'ayudawp_euw_exclusions_in_orders',
 	'ayudawp_euw_deadline_basis',
 	'ayudawp_euw_deadline_mode',
 	'ayudawp_euw_grace_days',

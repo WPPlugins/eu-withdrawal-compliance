@@ -105,6 +105,16 @@ function ayudawp_euw_register_settings() {
 		)
 	);
 
+	register_setting(
+		'ayudawp_euw_settings_group',
+		'ayudawp_euw_exclusions_in_orders',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'ayudawp_euw_sanitize_yes_no',
+			'default'           => 'yes',
+		)
+	);
+
 	add_settings_section(
 		'ayudawp_euw_main_section',
 		__( 'General', 'eu-withdrawal-compliance' ),
@@ -147,6 +157,14 @@ function ayudawp_euw_register_settings() {
 		'ayudawp_euw_allowed_statuses',
 		__( 'Show withdrawal option for', 'eu-withdrawal-compliance' ),
 		'ayudawp_euw_field_allowed_statuses_callback',
+		'ayudawp-euw-settings',
+		'ayudawp_euw_eligibility_section'
+	);
+
+	add_settings_field(
+		'ayudawp_euw_exclusions_in_orders',
+		__( 'Orders with excluded products', 'eu-withdrawal-compliance' ),
+		'ayudawp_euw_field_exclusions_in_orders_callback',
 		'ayudawp-euw-settings',
 		'ayudawp_euw_eligibility_section'
 	);
@@ -851,6 +869,13 @@ function ayudawp_euw_register_settings() {
 	foreach ( array_keys( ayudawp_euw_editable_text_defaults() ) as $editable_option ) {
 		add_filter( "sanitize_option_{$editable_option}", 'ayudawp_euw_discard_default_text', 20, 2 );
 	}
+
+	// The fields of these settings are not printed while WooCommerce is inactive,
+	// so the form sends nothing for them. Keep what is stored instead of reading
+	// that as "switched off".
+	foreach ( ayudawp_euw_woocommerce_only_settings() as $woocommerce_option ) {
+		add_filter( "pre_update_option_{$woocommerce_option}", 'ayudawp_euw_keep_setting_without_woocommerce', 10, 2 );
+	}
 }
 add_action( 'admin_init', 'ayudawp_euw_register_settings' );
 
@@ -863,6 +888,74 @@ add_action( 'admin_init', 'ayudawp_euw_register_settings' );
 function ayudawp_euw_sanitize_yes_no( $value ) {
 
 	return 'yes' === $value ? 'yes' : 'no';
+}
+
+/**
+ * Settings whose field is only printed while WooCommerce is active.
+ *
+ * Their field callbacks print a note and return when WooCommerce is missing, so
+ * the settings form sends nothing for them. The names are spelled out one by one
+ * on purpose, so the list can be searched and compared with the callbacks.
+ * Whoever adds a field that bails out without WooCommerce has to add its option
+ * here, or saving the page with WooCommerce off wipes it.
+ *
+ * @return array<int, string> Option names.
+ */
+function ayudawp_euw_woocommerce_only_settings() {
+
+	return array(
+		'ayudawp_euw_account_status_enabled',
+		'ayudawp_euw_allowed_statuses',
+		'ayudawp_euw_exclusions_in_orders',
+		'ayudawp_euw_accept_unmatched',
+		'ayudawp_euw_consent_a_enabled',
+		'ayudawp_euw_consent_a_text',
+		'ayudawp_euw_consent_b_enabled',
+		'ayudawp_euw_consent_b_required',
+		'ayudawp_euw_consent_b_text',
+		'ayudawp_euw_excluded_notice_enabled',
+		'ayudawp_euw_excluded_notice_title_art16m_digital',
+		'ayudawp_euw_excluded_notice_body_art16m_digital',
+		'ayudawp_euw_excluded_notice_title_art16l_accommodation',
+		'ayudawp_euw_excluded_notice_body_art16l_accommodation',
+		'ayudawp_euw_excluded_notice_title_art16_other',
+		'ayudawp_euw_excluded_notice_body_art16_other',
+		'ayudawp_euw_guarantee_email_ids',
+		'ayudawp_euw_guarantee_pdf_attach',
+		'ayudawp_euw_guarantee_order_note',
+	);
+}
+
+/**
+ * Keep a WooCommerce-only setting as it was when the page is saved without WooCommerce.
+ *
+ * The settings page is one form posted to wp-admin/options.php, which hands null
+ * to update_option() for every option of the group that the form did not send.
+ * A field that was not printed is not a field the trader emptied, but the
+ * sanitizers cannot tell the two apart and turn that null into 'no', an empty
+ * array or an empty string. Returning the previous value here makes
+ * update_option() leave the option alone, because it returns early when nothing
+ * changes.
+ *
+ * It only acts on options.php, so code or WP-CLI changing one of these options
+ * while WooCommerce is off still works. It is hooked on
+ * `pre_update_option_{$option}` because that filter is handed the previous value,
+ * the stored one or the default given to register_setting(), which a sanitize
+ * callback never sees.
+ *
+ * @param mixed $value     New value, already sanitized.
+ * @param mixed $old_value Previous value.
+ * @return mixed The previous value when the settings form is saved without WooCommerce, the new one otherwise.
+ */
+function ayudawp_euw_keep_setting_without_woocommerce( $value, $old_value ) {
+
+	if ( class_exists( 'WooCommerce' ) ) {
+		return $value;
+	}
+
+	global $pagenow;
+
+	return ( 'options.php' === $pagenow ) ? $old_value : $value;
 }
 
 /**
@@ -1324,6 +1417,36 @@ function ayudawp_euw_field_allowed_statuses_callback() {
 }
 
 /**
+ * "Orders with excluded products" checkbox callback.
+ */
+function ayudawp_euw_field_exclusions_in_orders_callback() {
+
+	if ( ! class_exists( 'WooCommerce' ) ) {
+		echo '<p class="description">' . esc_html__( 'WooCommerce is not active, so there are no orders this option could apply to.', 'eu-withdrawal-compliance' ) . '</p>';
+		return;
+	}
+
+	$enabled = get_option( 'ayudawp_euw_exclusions_in_orders', 'yes' );
+
+	?>
+	<fieldset>
+		<label>
+			<input type="checkbox" name="ayudawp_euw_exclusions_in_orders" value="yes" <?php checked( 'yes', $enabled ); ?>>
+			<?php esc_html_e( 'Leave excluded products out of what an order offers', 'eu-withdrawal-compliance' ); ?>
+		</label>
+		<p class="description">
+			<?php
+			echo wp_kses(
+				__( '<strong>Recommended.</strong> An order that only holds products excluded from the right of withdrawal shows neither the withdrawal button nor the notice in its emails, and an order that mixes both names the excluded ones in that notice. The withdrawal form keeps accepting a request for any order and flags it for your review. Untick it if you grant the withdrawal on excluded products too.', 'eu-withdrawal-compliance' ),
+				array( 'strong' => array() )
+			);
+			?>
+		</p>
+	</fieldset>
+	<?php
+}
+
+/**
  * Accept-unmatched-requests checkbox callback.
  */
 function ayudawp_euw_field_accept_unmatched_callback() {
@@ -1480,6 +1603,8 @@ function ayudawp_euw_exclusions_section_callback() {
 		__( 'Each product (and product category) now carries its own <strong>Withdrawal status</strong> dropdown that controls both the Article 16 exclusion and the matching checkout consent in one place. Set the status on a category to apply it to every product underneath; override on a specific product when needed.', 'eu-withdrawal-compliance' ),
 		array( 'strong' => array() )
 	) . '</p>';
+
+	echo '<p>' . esc_html__( 'An order that only holds excluded products does not offer the withdrawal at all, and a mixed one names them in its email notice. The “Orders with excluded products” option under “Eligible order statuses” switches this off.', 'eu-withdrawal-compliance' ) . '</p>';
 
 	if ( ! class_exists( 'WooCommerce' ) ) {
 

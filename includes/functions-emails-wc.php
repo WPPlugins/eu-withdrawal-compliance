@@ -80,39 +80,64 @@ function ayudawp_euw_inject_email_notice( $order, $sent_to_admin, $plain_text, $
 		return;
 	}
 
-	// Order-level eligibility: the configured order statuses.
+	// Order-level eligibility: the configured order statuses, and the order not
+	// holding only excluded products.
 	if ( ! ayudawp_euw_should_show_withdrawal( $order ) ) {
 		return;
 	}
 
-	// Resolve the URL of the withdrawal page (translation-aware for multilingual sites).
-	$page_id = ayudawp_euw_get_page_id();
+	// The withdrawal page (translation-aware for multilingual sites), with the
+	// order number appended so the form can be pre-filled.
+	$page_url = ayudawp_euw_get_public_form_url( $order );
 
-	if ( ! $page_id || ! get_post( $page_id ) ) {
+	if ( '' === $page_url ) {
 		return;
 	}
 
-	$page_url = get_permalink( $page_id );
-
-	// Append order_id so the form can be pre-filled. Use the displayed order
-	// number when available (Sequential Order Numbers and similar plugins) so
-	// the customer sees in the form the same reference shown in their receipt.
-	if ( $order ) {
-		$order_ref = method_exists( $order, 'get_order_number' ) ? $order->get_order_number() : $order->get_id();
-		$page_url  = add_query_arg( 'order_id', $order_ref, $page_url );
-	}
+	// On an order that mixes both, the products the right does not apply to.
+	$excluded_names = ayudawp_euw_get_mixed_order_excluded_names( $order );
 
 	if ( $plain_text ) {
+
+		// Not esc_html(): WooCommerce strips the tags of the plain-text body and
+		// decodes the entities in it, but only the ones in its own list, and the
+		// &#039; that esc_html() writes for an apostrophe is not there. It is
+		// deleted (woocommerce/includes/emails/class-wc-email.php, $plain_search),
+		// so "l'ordine" arrived as "lordine". wp_kses() with no allowed tags still
+		// strips markup and leaves quotes alone.
 		echo "\n\n----------\n";
-		echo esc_html__( 'Right of withdrawal', 'eu-withdrawal-compliance' ) . "\n";
-		echo esc_html__( 'You have 14 days from receipt to exercise your withdrawal right without giving any reason. To do so, use our online withdrawal function:', 'eu-withdrawal-compliance' ) . "\n";
+		echo wp_kses( __( 'Right of withdrawal', 'eu-withdrawal-compliance' ), array() ) . "\n";
+		echo wp_kses( __( 'You have 14 days from receipt to exercise your withdrawal right without giving any reason. To do so, use our online withdrawal function:', 'eu-withdrawal-compliance' ), array() ) . "\n";
 		echo esc_url( $page_url ) . "\n";
+
+		if ( ! empty( $excluded_names ) ) {
+			echo wp_kses(
+				sprintf(
+					/* translators: %s: comma-separated names of the products in the order that are excluded from the right of withdrawal. */
+					__( 'The right of withdrawal does not apply to these items in your order: %s.', 'eu-withdrawal-compliance' ),
+					implode( ', ', $excluded_names )
+				),
+				array()
+			) . "\n";
+		}
+
 		return;
 	}
 
 	?>
 	<h3><?php esc_html_e( 'Right of withdrawal', 'eu-withdrawal-compliance' ); ?></h3>
 	<p><?php esc_html_e( 'You have 14 days from receipt to exercise your withdrawal right without giving any reason.', 'eu-withdrawal-compliance' ); ?></p>
+	<?php if ( ! empty( $excluded_names ) ) : ?>
+		<p>
+			<?php
+			printf(
+				/* translators: %s: comma-separated names of the products in the order that are excluded from the right of withdrawal. */
+				esc_html__( 'The right of withdrawal does not apply to these items in your order: %s.', 'eu-withdrawal-compliance' ),
+				esc_html( implode( ', ', $excluded_names ) )
+			);
+			?>
+		</p>
+	<?php endif; ?>
 	<p>
 		<a href="<?php echo esc_url( $page_url ); ?>" rel="noopener nofollow" style="display: inline-block; padding: 10px 18px; background-color: #2271b1; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: 600;">
 			<?php esc_html_e( 'Withdraw from contract here', 'eu-withdrawal-compliance' ); ?>
